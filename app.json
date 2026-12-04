@@ -24,6 +24,9 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "name": "Tarkeeia Niswan"
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }

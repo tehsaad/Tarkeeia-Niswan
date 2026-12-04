@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch } from 'react-native';
+import { HijabMark } from '../components/icons';
+import { PhoneShell } from '../components/shell';
+import { Button, Chips, ErrorText, Field, Row, Segmented, Txt } from '../components/ui';
+import { CATEGORY_LABELS, useLang } from '../i18n';
 import { createProfile, signOut } from '../lib/api';
-import { CATEGORIES, Role } from '../lib/types';
-import { Button, Chips, ErrorText, Field, H1, H2, Muted } from '../components/ui';
+import { CATEGORIES } from '../lib/types';
+import { colors } from '../theme';
 
 export default function ProfileSetup({ onDone }: { onDone: () => void }) {
-  const [role, setRole] = useState<Role>('worker');
+  const { t, lang } = useLang();
+  const [role, setRole] = useState<'worker' | 'customer'>('worker');
+  const [business, setBusiness] = useState(false);
+  const [bizName, setBizName] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
@@ -17,39 +24,51 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
 
   const save = async () => {
     setErr(null);
-    if (!name.trim() || !city.trim() || !phone.trim()) return setErr('Name, phone and city are required');
-    if (role === 'worker' && !/^\d{4}$/.test(cnic4)) return setErr('Enter the last 4 digits of your CNIC');
+    if (!name.trim() || !city.trim() || !phone.trim()) return setErr(t('نام، موبائل نمبر اور شہر ضروری ہیں', 'Name, phone and city are required'));
+    if (role === 'worker' && !/^\d{4}$/.test(cnic4)) return setErr(t('شناختی کارڈ کے آخری 4 ہندسے لکھیں', 'Enter the last 4 digits of your CNIC'));
+    if (role === 'customer' && business && !bizName.trim()) return setErr(t('کاروبار کا نام لکھیں', 'Enter the business name'));
     setBusy(true);
     try {
-      await createProfile({ role, full_name: name.trim(), phone, city: city.trim(), skills, cnic_last4: role === 'worker' ? cnic4 : null, whatsapp_opt_in: wa });
+      await createProfile({
+        role, full_name: name.trim(), phone, city: city.trim(), skills: role === 'worker' ? skills : [],
+        cnic_last4: role === 'worker' ? cnic4 : null, whatsapp_opt_in: wa, language: lang,
+        account_type: role === 'customer' && business ? 'business' : 'individual',
+        business_name: role === 'customer' && business ? bizName.trim() : null,
+      });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
   return (
-    <View>
-      <H1>Set up your profile</H1>
-      <H2>I am a…</H2>
-      <Chips options={['worker', 'customer']} value={[role]} onChange={(v) => setRole(v[0] as Role)} />
-      <Field label="Full name" value={name} onChangeText={setName} />
-      <Field label="Mobile number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
-      <Field label="City" value={city} onChangeText={setCity} />
-      {role === 'worker' && (
+    <PhoneShell>
+      <Row gap={12}><HijabMark size={52} /><Txt variant="display" size={26}>{t('اپنا پروفائل بنائیں', 'Set up your profile')}</Txt></Row>
+      <Txt variant="label">{t('میں ہوں…', 'I am…')}</Txt>
+      <Segmented options={[{ key: 'worker', label: t('کارکن', 'A worker') }, { key: 'customer', label: t('گاہک', 'A customer') }]}
+        value={role} onChange={(k) => setRole(k as 'worker' | 'customer')} />
+      <Field label={t('پورا نام', 'Full name')} value={name} onChangeText={setName} />
+      <Field label={t('موبائل نمبر', 'Mobile number')} ltr keyboardType="phone-pad" placeholder="03XX XXXXXXX" value={phone} onChangeText={setPhone} />
+      <Field label={t('شہر', 'City')} value={city} onChangeText={setCity} />
+      {role === 'worker' ? (
         <>
-          <H2>Skills</H2>
-          <Chips multi options={CATEGORIES} value={skills} onChange={setSkills} />
-          <Field label="Last 4 digits of your CNIC" keyboardType="number-pad" maxLength={4} value={cnic4} onChangeText={setCnic4} />
-          <Muted>You collect your pay in cash at a JazzCash / Easypaisa agent with your own CNIC and fingerprint. No bank account needed. Only you can collect it.</Muted>
+          <Txt variant="label">{t('آپ کے ہنر', 'Your skills')}</Txt>
+          <Chips multi options={CATEGORIES.map((c) => ({ key: c, label: t(...CATEGORY_LABELS[c]) }))} value={skills} onChange={setSkills} />
+          <Field label={t('شناختی کارڈ کے آخری 4 ہندسے', 'Last 4 digits of your CNIC')} ltr keyboardType="number-pad" maxLength={4} value={cnic4} onChangeText={setCnic4} />
+          <Txt variant="muted">{t('آپ اپنی رقم اپنے شناختی کارڈ اور انگوٹھے سے جاز کیش یا ایزی پیسہ ایجنٹ سے نقد لیں گی۔ بینک اکاؤنٹ ضروری نہیں۔', 'You collect your pay in cash at a JazzCash or Easypaisa agent with your own CNIC and thumbprint. No bank account needed.')}</Txt>
+        </>
+      ) : (
+        <>
+          <Segmented options={[{ key: 'home', label: t('گھر کے لیے', 'For my home') }, { key: 'biz', label: t('کاروبار کے لیے', 'For a business') }]}
+            value={business ? 'biz' : 'home'} onChange={(k) => setBusiness(k === 'biz')} />
+          {business ? <Field label={t('کاروبار کا نام', 'Business name')} value={bizName} onChangeText={setBizName} /> : null}
         </>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 }}>
-        <Switch value={wa} onValueChange={setWa} />
-        <Text style={{ flex: 1 }}>Send me job updates on WhatsApp · واٹس ایپ پر پیغامات بھیجیں</Text>
-      </View>
-      <Muted>Use the same number as your WhatsApp. Reply "help" on WhatsApp to see what you can do there, or "stop" to turn messages off.</Muted>
+      <Row gap={12} style={{ marginTop: 4 }}>
+        <Switch value={wa} onValueChange={setWa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')} />
+        <Txt style={{ flex: 1 }}>{t('واٹس ایپ پر کام کی اطلاعات بھیجیں', 'Send me job updates on WhatsApp')}</Txt>
+      </Row>
       <ErrorText msg={err} />
-      <Button title="Save" onPress={save} busy={busy} />
-      <Button title="Sign out" variant="ghost" onPress={signOut} />
-    </View>
+      <Button title={t('محفوظ کریں', 'Save')} onPress={save} busy={busy} />
+      <Button title={t('باہر نکلیں', 'Sign out')} variant="quiet" onPress={signOut} />
+    </PhoneShell>
   );
 }

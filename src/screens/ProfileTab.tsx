@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { Switch } from 'react-native';
+import { HijabMark, Icon } from '../components/icons';
+import { Button, Card, ErrorText, LangPicker, Row, Txt } from '../components/ui';
+import { useLang } from '../i18n';
+import * as api from '../lib/api';
+import type { Profile } from '../lib/types';
+import { colors } from '../theme';
+
+export default function ProfileTab({ profile, onAbout }: { profile: Profile; onAbout: () => void }) {
+  const { t, lang } = useLang();
+  const [wa, setWa] = useState(profile.whatsapp_opt_in);
+  const [err, setErr] = useState<string | null>(null);
+  const roleLabel = profile.role === 'worker' ? t('کارکن', 'Worker') : profile.role === 'admin' ? t('ایڈمن', 'Admin')
+    : profile.account_type === 'business' ? t('کاروبار', 'Business') : t('گاہک', 'Customer');
+
+  return (
+    <>
+      <Row gap={14}>
+        <HijabMark size={64} />
+        <Txt variant="title" style={{ flex: 1 }}>{profile.business_name ?? profile.full_name}</Txt>
+      </Row>
+      <Card>
+        <Txt variant="muted">{roleLabel} · {profile.city}</Txt>
+        <Txt variant="num" size={16}>{profile.phone}</Txt>
+        {profile.role === 'worker' ? (
+          <Txt variant="muted">{profile.verified ? t('تصدیق شدہ کارکن', 'Verified worker') : t('تصدیق باقی ہے', 'Verification pending')}{profile.cnic_last4 ? ` · CNIC ••••${profile.cnic_last4}` : ''}</Txt>
+        ) : null}
+      </Card>
+      <Card>
+        <Row gap={12}>
+          <Switch value={wa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')}
+            onValueChange={async (on) => {
+              setWa(on); setErr(null);
+              try { await api.setWhatsAppOptIn(profile.id, on); } catch (e) { setWa(!on); setErr((e as Error).message); }
+            }} />
+          <Txt style={{ flex: 1 }}>{t('واٹس ایپ پر کام کی اطلاعات', 'Job updates on WhatsApp')}</Txt>
+        </Row>
+      </Card>
+      <Card>
+        <Row gap={6}><Icon name="globe" size={18} color={colors.muted} /><Txt variant="label">{t('زبان', 'Language')}</Txt></Row>
+        <LangPicker />
+        <SaveLang profile={profile} lang={lang} />
+      </Card>
+      <ErrorText msg={err} />
+      <Button variant="outline" title={t('ہمارے بارے میں', 'About us')} icon={<Icon name="info" color={colors.primary} size={20} />} onPress={onAbout} />
+      <Button variant="danger" title={t('باہر نکلیں', 'Sign out')} icon={<Icon name="logout" color={colors.dangerInk} size={20} />} onPress={() => api.signOut()} />
+    </>
+  );
+}
+
+// Keep the profile's language in step with the switcher (used by WhatsApp later).
+function SaveLang({ profile, lang }: { profile: Profile; lang: string }) {
+  const [saved, setSaved] = useState(profile.language);
+  if (saved !== lang) {
+    setSaved(lang);
+    api.setLanguage(profile.id, lang).catch(() => {});
+  }
+  return null;
+}

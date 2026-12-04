@@ -1,22 +1,42 @@
+import { Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
+import { NotoNaskhArabic_400Regular, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold } from '@expo-google-fonts/noto-naskh-arabic';
+import { NotoNastaliqUrdu_700Bold } from '@expo-google-fonts/noto-nastaliq-urdu';
 import type { Session } from '@supabase/supabase-js';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { H1, Muted } from './src/components/ui';
+import { ActivityIndicator, Platform, SafeAreaView, View } from 'react-native';
+import { Txt } from './src/components/ui';
+import { LangProvider, useLang } from './src/i18n';
 import { getMyProfile } from './src/lib/api';
 import { isConfigured, supabase } from './src/lib/supabase';
 import type { Profile } from './src/lib/types';
+import About from './src/screens/About';
+import AdminApp from './src/screens/AdminApp';
 import AuthScreen from './src/screens/AuthScreen';
-import Home from './src/screens/Home';
+import BusinessApp from './src/screens/BusinessApp';
+import CustomerApp from './src/screens/CustomerApp';
+import Landing from './src/screens/Landing';
 import NewPassword from './src/screens/NewPassword';
 import ProfileSetup from './src/screens/ProfileSetup';
+import WorkerApp from './src/screens/WorkerApp';
 import { colors } from './src/theme';
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    NotoNastaliqUrdu_700Bold, NotoNaskhArabic_400Regular, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold,
+    Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold,
+  });
+  return <LangProvider><Root fontsLoaded={fontsLoaded} /></LangProvider>;
+}
+
+function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { rtl } = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const [screen, setScreen] = useState<'landing' | 'auth' | 'about'>(Platform.OS === 'web' ? 'landing' : 'auth');
 
   const loadProfile = useCallback(async () => {
     try { setProfile(await getMyProfile()); } catch { setProfile(null); }
@@ -38,30 +58,28 @@ export default function App() {
   }, [loadProfile]);
 
   let body;
-  if (!isConfigured) {
-    body = (
-      <View>
-        <H1>Setup needed</H1>
-        <Muted>Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see README).</Muted>
-      </View>
-    );
-  } else if (!ready) body = <ActivityIndicator color={colors.primary} />;
-  else if (!session) body = <AuthScreen />;
-  else if (recovering) body = <NewPassword onDone={() => setRecovering(false)} />;
-  else if (!profile) body = <ProfileSetup onDone={loadProfile} />;
-  else return (
-    <SafeAreaView style={s.root}><View style={s.inner}><Home profile={profile} /></View><StatusBar style="dark" /></SafeAreaView>
+  if (!isConfigured) body = (
+    <View style={{ padding: 24, gap: 8 }}>
+      <Txt variant="title">Setup needed</Txt>
+      <Txt variant="muted">Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see README).</Txt>
+    </View>
   );
+  else if (!ready || !fontsLoaded) body = <ActivityIndicator style={{ marginTop: 80 }} color={colors.primary} size="large" />;
+  else if (!session) {
+    if (screen === 'landing') body = <Landing onSignIn={() => setScreen('auth')} onAbout={() => setScreen('about')} />;
+    else if (screen === 'about') body = <About onBack={() => setScreen('landing')} />;
+    else body = <AuthScreen onBack={Platform.OS === 'web' ? () => setScreen('landing') : undefined} />;
+  } else if (recovering) body = <NewPassword onDone={() => setRecovering(false)} />;
+  else if (!profile) body = <ProfileSetup onDone={loadProfile} />;
+  else if (profile.role === 'admin') body = <AdminApp profile={profile} />;
+  else if (profile.role === 'worker') body = <WorkerApp profile={profile} />;
+  else if (profile.account_type === 'business') body = <BusinessApp profile={profile} />;
+  else body = <CustomerApp profile={profile} />;
 
   return (
-    <SafeAreaView style={s.root}>
-      <ScrollView contentContainerStyle={s.inner}>{body}</ScrollView>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+      {body}
       <StatusBar style="dark" />
     </SafeAreaView>
   );
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  inner: { flexGrow: 1, padding: 20, paddingTop: 40, width: '100%', maxWidth: 560, alignSelf: 'center' },
-});

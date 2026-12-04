@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Job, Payout, Profile, Role } from './types';
+import type { AdminOverview, Job, Payout, Profile, Role } from './types';
 
 // Workers may have no email, so the default sign-in is phone number + 6-digit PIN
 // (email + password is also offered).
@@ -65,7 +65,7 @@ export async function getMyProfile(): Promise<Profile | null> {
 
 export async function createProfile(p: {
   role: Role; full_name: string; phone: string; city: string; skills: string[]; cnic_last4: string | null;
-  whatsapp_opt_in: boolean;
+  whatsapp_opt_in: boolean; language: string; account_type: 'individual' | 'business'; business_name: string | null;
 }) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error('Not signed in');
@@ -99,9 +99,12 @@ export async function getCounterparty(id: string): Promise<Pick<Profile, 'full_n
 
 const rpc = async (fn: string, args: Record<string, unknown>) => check(await supabase.rpc(fn, args));
 
-export const postJob = (j: { title: string; description: string; category: string; city: string; wage_pkr: number }) =>
+export const postJob = (j: {
+  title: string; description: string; category: string; city: string; wage_pkr: number; scheduled_on?: string | null;
+}) =>
   rpc('post_job', {
     p_title: j.title, p_description: j.description, p_category: j.category, p_city: j.city, p_wage_pkr: j.wage_pkr,
+    p_scheduled_on: j.scheduled_on ?? null,
   });
 export const acceptJob = (id: string) => rpc('accept_job', { p_job: id });
 export const fundEscrow = (id: string) => rpc('fund_escrow', { p_job: id });
@@ -110,3 +113,19 @@ export const releasePayment = (id: string) => rpc('release_payment', { p_job: id
 export const cancelJob = (id: string) => rpc('cancel_job', { p_job: id });
 export const raiseDispute = (id: string, reason: string) => rpc('raise_dispute', { p_job: id, p_reason: reason });
 export const simulateCollected = (id: string) => rpc('simulate_cash_collected', { p_payout: id });
+
+export async function setLanguage(id: string, language: string) {
+  check(await supabase.from('profiles').update({ language }).eq('id', id));
+}
+
+// Names of the people on the other side of my jobs (RLS shows only job parties).
+export async function getNames(ids: string[]): Promise<Record<string, string>> {
+  const uniq = [...new Set(ids.filter(Boolean))];
+  if (!uniq.length) return {};
+  const rows = check(await supabase.from('profiles').select('id, full_name').in('id', uniq)) as { id: string; full_name: string }[];
+  return Object.fromEntries(rows.map((r) => [r.id, r.full_name]));
+}
+
+export const adminOverview = async () => (await rpc('admin_overview', {})) as AdminOverview;
+export const adminResolveDispute = (job: string, release: boolean) => rpc('admin_resolve_dispute', { p_job: job, p_release: release });
+export const adminVerifyWorker = (id: string) => rpc('admin_verify_worker', { p_worker: id });

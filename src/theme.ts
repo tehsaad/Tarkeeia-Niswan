@@ -1,22 +1,47 @@
+// "Peacock and marigold": see the design canvas's Design system board.
 export const colors = {
-  bg: '#FBF7F2',
-  card: '#FFFFFF',
-  ink: '#2B2118',
-  muted: '#7A6A5B',
-  primary: '#8E2C48', // deep rose
+  bg: '#F4F7F6',        // ground
+  card: '#FFFFFF',      // surface
+  ink: '#13232B',
+  muted: '#4A5D63',
+  soft: '#2F4A4F',
+  line: '#C9D6D3',
+  hair: '#E3EAE8',
+  primary: '#0B6E69',   // peacock
+  primaryDark: '#08504C',
   primaryInk: '#FFFFFF',
-  accent: '#D98E04',
-  border: '#E9DFD3',
-  success: '#2E7D4F',
-  danger: '#B3261E',
+  tint: '#DCEEEA',
+  money: '#E9A23B',     // marigold: money only
+  moneyTint: '#FBEBD0',
+  moneyInk: '#7A4A06',
+  danger: '#B42339',
+  dangerTint: '#F7DDE1',
+  dangerInk: '#8E1B2D',
+  neutralTint: '#E6ECEB',
+  onDark: '#BFD0CD',
 };
 
-export const statusColor: Record<string, string> = {
-  open: '#3B6EA5',
-  assigned: '#8A5CF6',
-  funded: '#D98E04',
-  completed: '#0E8C8C',
-  released: '#2E7D4F',
-  disputed: '#B3261E',
-  cancelled: '#7A6A5B',
+export const fonts = {
+  nastaliq: 'NotoNastaliqUrdu_700Bold',
+  naskh: 'NotoNaskhArabic_400Regular',
+  naskhBold: 'NotoNaskhArabic_700Bold',
+  naskhSemi: 'NotoNaskhArabic_600SemiBold',
+  latin: 'Figtree_400Regular',
+  latinSemi: 'Figtree_600SemiBold',
+  latinBold: 'Figtree_700Bold',
 };
+
+// Status pill colours: background, text.
+export const statusTone: Record<string, [string, string]> = {
+  open: [colors.neutralTint, colors.ink],
+  assigned: [colors.moneyTint, colors.moneyInk],
+  funded: [colors.tint, colors.primaryDark],
+  completed: [colors.tint, colors.primaryDark],
+  released: [colors.moneyTint, colors.moneyInk],
+  disputed: [colors.dangerTint, colors.dangerInk],
+  cancelled: [colors.neutralTint, colors.muted],
+  ready: [colors.moneyTint, colors.moneyInk],
+  collected: [colors.tint, colors.primaryDark],
+};
+
+export const rs = (n: number) => 'Rs ' + n.toLocaleString('en-US');

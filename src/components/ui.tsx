@@ -1,87 +1,169 @@
 import { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, statusColor } from '../theme';
+import {
+  ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+} from 'react-native';
+import { LANGS, STATUS_LABELS, useLang } from '../i18n';
+import { colors, fonts, statusTone } from '../theme';
 
-export function Button({ title, onPress, variant = 'primary', busy, disabled }: {
-  title: string; onPress: () => void; variant?: 'primary' | 'ghost' | 'danger'; busy?: boolean; disabled?: boolean;
+type TxtVariant = 'body' | 'muted' | 'small' | 'label' | 'title' | 'display' | 'num';
+
+/** Text in the right font and direction for the current language. */
+export function Txt({ children, variant = 'body', bold, center, color, size, style, numberOfLines }: {
+  children: ReactNode; variant?: TxtVariant; bold?: boolean; center?: boolean; color?: string; size?: number;
+  style?: StyleProp<TextStyle>; numberOfLines?: number;
 }) {
-  const bg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
-  const fg = variant === 'ghost' ? colors.primary : colors.primaryInk;
+  const { rtl } = useLang();
+  const base: TextStyle = { color: colors.ink, fontSize: 16, lineHeight: 26 };
+  let family = rtl ? (bold ? fonts.naskhBold : fonts.naskh) : (bold ? fonts.latinBold : fonts.latin);
+  if (variant === 'muted') Object.assign(base, { color: colors.muted, fontSize: 15, lineHeight: 25 });
+  if (variant === 'small') Object.assign(base, { color: colors.muted, fontSize: 13, lineHeight: 21 });
+  if (variant === 'label') Object.assign(base, { color: colors.muted, fontSize: 15, lineHeight: 24 });
+  if (variant === 'title') { family = rtl ? fonts.naskhBold : fonts.latinBold; Object.assign(base, { fontSize: 20, lineHeight: 32 }); }
+  if (variant === 'display') {
+    family = rtl ? fonts.nastaliq : fonts.latinBold;
+    const fs = size ?? 30;
+    Object.assign(base, { fontSize: fs, lineHeight: Math.round(fs * (rtl ? 2 : 1.25)) });
+  }
+  if (variant === 'num') { family = bold ? fonts.latinBold : fonts.latinSemi; Object.assign(base, { lineHeight: undefined }); }
+  if (size && variant !== 'display') Object.assign(base, { fontSize: size, lineHeight: variant === 'num' ? undefined : Math.round(size * 1.6) });
+  return (
+    <Text
+      numberOfLines={numberOfLines}
+      style={[base, {
+        fontFamily: family,
+        textAlign: center ? 'center' : rtl ? 'right' : 'left',
+        writingDirection: variant === 'num' ? 'ltr' : rtl ? 'rtl' : 'ltr',
+      }, color ? { color } : null, style]}
+    >{children}</Text>
+  );
+}
+
+export function Row({ children, gap = 8, style, wrap }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle>; wrap?: boolean }) {
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap, flexWrap: wrap ? 'wrap' : 'nowrap' }, style]}>{children}</View>;
+}
+
+type BtnVariant = 'primary' | 'outline' | 'money' | 'dark' | 'danger' | 'quiet';
+const BTN: Record<BtnVariant, { bg: string; fg: string; border?: string }> = {
+  primary: { bg: colors.primary, fg: '#fff' },
+  outline: { bg: '#fff', fg: colors.primary, border: colors.primary },
+  money: { bg: colors.money, fg: colors.ink },
+  dark: { bg: colors.ink, fg: '#fff' },
+  danger: { bg: '#fff', fg: colors.dangerInk, border: colors.line },
+  quiet: { bg: 'transparent', fg: colors.primary },
+};
+
+export function Button({ title, onPress, variant = 'primary', busy, disabled, small, icon, style }: {
+  title: string; onPress: () => void; variant?: BtnVariant; busy?: boolean; disabled?: boolean; small?: boolean;
+  icon?: ReactNode; style?: StyleProp<ViewStyle>;
+}) {
+  const v = BTN[variant];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       onPress={onPress}
       disabled={busy || disabled}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: pressed || disabled ? 0.6 : 1 },
-        variant === 'ghost' && { borderWidth: 1, borderColor: colors.primary }]}
+      style={({ pressed }) => [{
+        minHeight: small ? 44 : 52, paddingHorizontal: small ? 16 : 22, borderRadius: small ? 12 : 14,
+        backgroundColor: v.bg, borderWidth: v.border ? 1.5 : 0, borderColor: v.border,
+        alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
+        opacity: pressed ? 0.85 : disabled ? 0.5 : 1,
+      }, style]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={[s.btnText, { color: fg }]}>{title}</Text>}
+      {busy ? <ActivityIndicator color={v.fg} /> : <>{icon}<Txt bold color={v.fg} size={small ? 15 : 17} center>{title}</Txt></>}
     </Pressable>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, ltr, ...props }: TextInputProps & { label: string; ltr?: boolean }) {
+  const { rtl } = useLang();
+  const latin = ltr || !rtl;
   return (
-    <View style={{ marginBottom: 12 }}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.muted} style={s.input} {...props} />
+    <View style={{ gap: 6 }}>
+      <Txt variant="label">{label}</Txt>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#7C8E92"
+        style={{
+          minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff',
+          paddingHorizontal: 16, fontSize: 17, color: colors.ink,
+          fontFamily: latin ? fonts.latin : fonts.naskh,
+          textAlign: rtl ? 'right' : 'left', writingDirection: latin ? 'ltr' : 'rtl',
+        }}
+        {...props}
+      />
     </View>
   );
 }
 
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={s.card}>{children}</View>;
+export function Card({ children, tone = 'white', style }: { children: ReactNode; tone?: 'white' | 'tint' | 'dark' | 'primary'; style?: StyleProp<ViewStyle> }) {
+  const bg = { white: '#fff', tint: colors.tint, dark: colors.ink, primary: colors.primary }[tone];
+  return <View style={[{ backgroundColor: bg, borderRadius: 18, padding: 16, gap: 8 }, style]}>{children}</View>;
 }
 
-export function Badge({ status }: { status: string }) {
+export function Pill({ status }: { status: string }) {
+  const { t } = useLang();
+  const [bg, fg] = statusTone[status] ?? [colors.neutralTint, colors.ink];
+  const [ur, en] = STATUS_LABELS[status] ?? [status, status];
   return (
-    <View style={[s.badge, { backgroundColor: statusColor[status] ?? colors.muted }]}>
-      <Text style={s.badgeText}>{status.toUpperCase()}</Text>
+    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Txt size={13} color={fg}>{t(ur, en)}</Txt>
     </View>
   );
 }
 
-export function Chips({ options, value, onChange, multi }: {
-  options: string[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean;
+export function Chips({ options, value, onChange, multi, dark }: {
+  options: { key: string; label: string }[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean; dark?: boolean;
 }) {
   return (
-    <View style={s.chips}>
+    <Row wrap>
       {options.map((o) => {
-        const on = value.includes(o);
+        const on = value.includes(o.key);
         return (
-          <Pressable key={o} onPress={() => onChange(multi ? (on ? value.filter((x) => x !== o) : [...value, o]) : [o])}
-            style={[s.chip, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-            <Text style={{ color: on ? colors.primaryInk : colors.ink }}>{o}</Text>
+          <Pressable key={o.key} accessibilityRole="button" accessibilityState={{ selected: on }}
+            onPress={() => onChange(multi ? (on ? value.filter((x) => x !== o.key) : [...value, o.key]) : [o.key])}
+            style={{
+              minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
+              borderWidth: 1.5,
+              borderColor: on ? (dark ? colors.money : colors.primary) : dark ? '#6FB3AC' : colors.line,
+              backgroundColor: on ? (dark ? colors.money : colors.primary) : dark ? 'transparent' : '#fff',
+            }}>
+            <Txt size={15} color={on ? (dark ? colors.ink : '#fff') : dark ? '#fff' : colors.ink}>{o.label}</Txt>
           </Pressable>
         );
       })}
+    </Row>
+  );
+}
+
+export function Segmented({ options, value, onChange }: { options: { key: string; label: string }[]; value: string; onChange: (k: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: colors.neutralTint, borderRadius: 14, padding: 4 }}>
+      {options.map((o) => (
+        <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: o.key === value }} onPress={() => onChange(o.key)}
+          style={{ flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: o.key === value ? '#fff' : 'transparent' }}>
+          <Txt bold size={16} center>{o.label}</Txt>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
+export function LangPicker({ dark }: { dark?: boolean }) {
+  const { lang, setLang } = useLang();
+  return <Chips dark={dark} options={LANGS.map((l) => ({ key: l.code, label: l.label }))} value={[lang]} onChange={(v) => setLang(v[0] as never)} />;
+}
+
 export const ErrorText = ({ msg }: { msg: string | null }) =>
-  msg ? <Text style={{ color: colors.danger, marginVertical: 8 }}>{msg}</Text> : null;
+  msg ? <Txt color={colors.danger} size={15}>{msg}</Txt> : null;
 
-export const H1 = ({ children }: { children: ReactNode }) => <Text style={s.h1}>{children}</Text>;
-export const H2 = ({ children }: { children: ReactNode }) => <Text style={s.h2}>{children}</Text>;
-export const Muted = ({ children }: { children: ReactNode }) => <Text style={{ color: colors.muted }}>{children}</Text>;
-
-const s = StyleSheet.create({
-  btn: { paddingVertical: 14, paddingHorizontal: 18, borderRadius: 12, alignItems: 'center', marginVertical: 4 },
-  btnText: { fontSize: 16, fontWeight: '600' },
-  label: { color: colors.muted, marginBottom: 4, fontSize: 14 },
-  input: {
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, borderRadius: 10,
-    paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: colors.ink,
-  },
-  card: {
-    backgroundColor: colors.card, borderRadius: 16, padding: 16, marginBottom: 12,
-    borderWidth: 1, borderColor: colors.border,
-  },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
-  h1: { fontSize: 26, fontWeight: '800', color: colors.ink, marginBottom: 4 },
-  h2: { fontSize: 18, fontWeight: '700', color: colors.ink, marginTop: 16, marginBottom: 8 },
-});
+export function Stat({ label, value, note, tone = 'white' }: { label: string; value: string; note?: string; tone?: 'white' | 'dark' }) {
+  const dark = tone === 'dark';
+  return (
+    <Card tone={dark ? 'dark' : 'white'} style={{ flex: 1, minWidth: 150, gap: 2 }}>
+      <Txt variant="muted" color={dark ? colors.onDark : undefined}>{label}</Txt>
+      <Txt variant="num" bold size={24} color={dark ? colors.money : colors.ink}>{value}</Txt>
+      {note ? <Txt variant="small" color={dark ? colors.onDark : undefined}>{note}</Txt> : null}
+    </Card>
+  );
+}

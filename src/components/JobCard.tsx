@@ -1,72 +1,79 @@
-import { ReactElement, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ReactElement, useState } from 'react';
+import { View } from 'react-native';
+import { CATEGORY_LABELS, useLang } from '../i18n';
 import * as api from '../lib/api';
 import type { Job, Role } from '../lib/types';
-import { colors } from '../theme';
-import { Badge, Button, Card, ErrorText, Muted } from './ui';
+import { colors, rs } from '../theme';
+import { Button, Card, ErrorText, Pill, Row, Txt } from './ui';
 
-const HINT: Record<Role, Partial<Record<Job['status'], string>>> = {
-  customer: {
-    open: 'Waiting for a worker to accept.',
-    assigned: 'A worker accepted. Pay into escrow so she can start.',
-    funded: 'Money is held safely. The worker can start.',
-    completed: 'The worker says the job is done. Check and release payment.',
-    released: 'Paid. She can collect cash with her CNIC.',
-    disputed: 'Under review. Money stays held until resolved.',
-  },
-  worker: {
-    assigned: 'Waiting for the customer to put the money in escrow. Do not start yet.',
-    funded: 'Money is held for you. You can start the work.',
-    completed: 'Waiting for the customer to confirm.',
-    released: 'Your money is ready. See "My payouts".',
-    disputed: 'Under review. Money stays held until resolved.',
-  },
-};
+export const fee = (wage: number) => Math.max(20, Math.round(wage * 0.01));
 
-export default function JobCard({ job, role, browsing, onChange }: {
-  job: Job; role: Role; browsing?: boolean; onChange: () => void;
+/** One job, with the next step for this person on it. */
+export default function JobCard({ job, role, browsing, otherName, onChange }: {
+  job: Job; role: Role; browsing?: boolean; otherName?: string; onChange: () => void;
 }) {
+  const { t } = useLang();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [other, setOther] = useState<{ full_name: string; phone: string } | null>(null);
-
-  const otherId = role === 'customer' ? job.worker_id : job.customer_id;
-  useEffect(() => {
-    if (!browsing && otherId) api.getCounterparty(otherId).then(setOther).catch(() => {});
-  }, [browsing, otherId]);
-
   const act = (key: string, fn: () => Promise<unknown>) => async () => {
     setErr(null); setBusy(key);
     try { await fn(); onChange(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
   };
 
-  const fee = Math.max(20, Math.round(job.wage_pkr * 0.01));
-  const a: ReactElement[] = [];
-  if (browsing) a.push(<Button key="acc" title="Accept job" busy={busy === 'acc'} onPress={act('acc', () => api.acceptJob(job.id))} />);
-  else if (role === 'customer') {
-    if (job.status === 'assigned') a.push(<Button key="fund" title={`Pay Rs ${job.wage_pkr + fee} into escrow (simulated)`} busy={busy === 'fund'} onPress={act('fund', () => api.fundEscrow(job.id))} />);
-    if (job.status === 'completed') a.push(<Button key="rel" title="Confirm & release payment" busy={busy === 'rel'} onPress={act('rel', () => api.releasePayment(job.id))} />);
-    if (job.status === 'open' || job.status === 'assigned') a.push(<Button key="can" variant="ghost" title="Cancel job" busy={busy === 'can'} onPress={act('can', () => api.cancelJob(job.id))} />);
+  const [cu, ce] = CATEGORY_LABELS[job.category] ?? [job.category, job.category];
+  const when = job.scheduled_on ? ' · ' + new Date(job.scheduled_on).toLocaleDateString(t('ur-PK', 'en-GB'), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const needsYou =
+    (role === 'customer' && (job.status === 'assigned' || job.status === 'completed')) ||
+    (role === 'worker' && !browsing && job.status === 'funded');
+
+  let hint: string | null = null;
+  const actions: ReactElement[] = [];
+  if (browsing) {
+    actions.push(<Button key="acc" small variant="outline" title={t('قبول کریں', 'Accept')} busy={busy === 'acc'} onPress={act('acc', () => api.acceptJob(job.id))} />);
+  } else if (role === 'customer') {
+    if (job.status === 'open') hint = t('کارکن کا انتظار ہے۔', 'Waiting for a worker.');
+    if (job.status === 'assigned') {
+      hint = t(`${otherName ?? 'کارکن'} نے کام قبول کر لیا۔ رقم محفوظ ہونے تک وہ کام شروع نہیں کریں گی۔`,
+        `${otherName ?? 'A worker'} accepted. She starts once the money is held.`);
+      actions.push(<Button key="fund" small title={t('رقم محفوظ کریں', 'Pay into escrow')} busy={busy === 'fund'} onPress={act('fund', () => api.fundEscrow(job.id))} />);
+    }
+    if (job.status === 'funded') hint = t('رقم محفوظ ہے۔ کام جاری ہے۔', 'Money is held. Work in progress.');
+    if (job.status === 'completed') {
+      hint = t('کام دیکھ لیں، ٹھیک ہو تو رقم جاری کریں۔', 'Check the work, then release payment.');
+      actions.push(<Button key="rel" small title={t('رقم جاری کریں', 'Release payment')} busy={busy === 'rel'} onPress={act('rel', () => api.releasePayment(job.id))} />);
+    }
+    if (job.status === 'released') hint = t('ادائیگی ہو گئی۔ کارکن شناختی کارڈ پر نقد لے سکتی ہے۔', 'Paid. She can collect cash with her CNIC.');
+    if (job.status === 'open' || job.status === 'assigned')
+      actions.push(<Button key="can" small variant="danger" title={t('منسوخ کریں', 'Cancel')} busy={busy === 'can'} onPress={act('can', () => api.cancelJob(job.id))} />);
   } else {
-    if (job.status === 'funded') a.push(<Button key="done" title="I have finished the work" busy={busy === 'done'} onPress={act('done', () => api.markCompleted(job.id))} />);
+    if (job.status === 'assigned') hint = t('گاہک کے رقم جمع کرانے کا انتظار کریں۔ ابھی کام شروع نہ کریں۔', 'Wait for the customer to pay in. Do not start yet.');
+    if (job.status === 'funded') {
+      hint = t('رقم محفوظ ہے، آپ کام شروع کر سکتی ہیں۔', 'Money is held. You can start.');
+      actions.push(<Button key="done" small title={t('کام مکمل ہو گیا', 'Work is done')} busy={busy === 'done'} onPress={act('done', () => api.markCompleted(job.id))} />);
+    }
+    if (job.status === 'completed') hint = t('گاہک کی تصدیق کا انتظار ہے۔', 'Waiting for the customer to confirm.');
+    if (job.status === 'released') hint = t('آپ کی رقم تیار ہے۔ "رقم" میں دیکھیں۔', 'Your money is ready. See "Money".');
   }
+  if (job.status === 'disputed') hint = t('شکایت زیرِ غور ہے۔ رقم محفوظ رہے گی۔', 'Under review. The money stays held.');
   if (!browsing && (job.status === 'funded' || job.status === 'completed'))
-    a.push(<Button key="dis" variant="danger" title="Report a problem" busy={busy === 'dis'} onPress={act('dis', () => api.raiseDispute(job.id, 'Reported from app'))} />);
+    actions.push(<Button key="dis" small variant="danger" title={t('مسئلہ بتائیں', 'Report a problem')} busy={busy === 'dis'} onPress={act('dis', () => api.raiseDispute(job.id, 'Reported from app'))} />);
 
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink, flex: 1 }}>{job.title}</Text>
-        <Badge status={job.status} />
-      </View>
-      <Text style={{ fontSize: 20, fontWeight: '800', color: colors.primary, marginVertical: 6 }}>Rs {job.wage_pkr.toLocaleString()}</Text>
-      <Muted>{job.category} · {job.city}</Muted>
-      {job.description ? <Text style={{ color: colors.ink, marginTop: 6 }}>{job.description}</Text> : null}
-      {role === 'customer' && job.status === 'assigned' && <Muted>Transfer fee Rs {fee} is paid by you, so the worker gets her full wage.</Muted>}
-      {other && <Text style={{ marginTop: 6, color: colors.ink }}>{role === 'customer' ? 'Worker' : 'Customer'}: {other.full_name} · {other.phone}</Text>}
-      {!browsing && HINT[role][job.status] && <Text style={{ marginTop: 6, color: colors.muted, fontStyle: 'italic' }}>{HINT[role][job.status]}</Text>}
+    <Card style={needsYou ? { borderWidth: 2, borderColor: colors.money } : undefined}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Txt bold style={{ flex: 1 }}>{job.title}</Txt>
+        {!browsing && <Pill status={job.status} />}
+      </Row>
+      <Txt variant="muted">{t(cu, ce)} · {job.city}{when}</Txt>
+      {job.description ? <Txt size={15}>{job.description}</Txt> : null}
+      {hint ? <Txt variant="muted">{hint}</Txt> : null}
+      <Row style={{ justifyContent: 'space-between' }} wrap>
+        <Txt variant="num" bold size={17} color={colors.primary}>
+          {rs(job.wage_pkr)}{role === 'customer' && job.status === 'assigned' ? t(`  + ${rs(fee(job.wage_pkr))} فیس`, `  + ${rs(fee(job.wage_pkr))} fee`) : ''}
+        </Txt>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{actions}</View>
+      </Row>
       <ErrorText msg={err} />
-      <View style={{ marginTop: 8 }}>{a}</View>
     </Card>
   );
 }

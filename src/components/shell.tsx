@@ -1,0 +1,89 @@
+import { ReactNode } from 'react';
+import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useLang } from '../i18n';
+import { colors } from '../theme';
+import { HijabMark, Icon } from './icons';
+import { Row, Txt } from './ui';
+
+export type Tab<K extends string> = { key: K; label: string; icon: Parameters<typeof Icon>[0]['name'] };
+
+/** Phone layout: scrolling content and a bottom tab bar. Centred on wide screens. */
+export function PhoneShell<K extends string>({ children, tabs, active, onTab, refreshing, onRefresh, dark }: {
+  children: ReactNode; tabs?: Tab<K>[]; active?: K; onTab?: (k: K) => void;
+  refreshing?: boolean; onRefresh?: () => void; dark?: boolean;
+}) {
+  return (
+    <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: dark ? colors.ink : colors.bg }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 32 }}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+      >{children}</ScrollView>
+      {tabs && onTab ? <TabBar tabs={tabs} active={active!} onTab={onTab} /> : null}
+    </View>
+  );
+}
+
+export function TabBar<K extends string>({ tabs, active, onTab }: { tabs: Tab<K>[]; active: K; onTab: (k: K) => void }) {
+  const { t } = useLang();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={t('مرکزی', 'Main')}
+      style={{ flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 6, paddingBottom: 14 }}>
+      {tabs.map((tb) => {
+        const on = tb.key === active;
+        return (
+          <Pressable key={tb.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTab(tb.key)}
+            style={{ flex: 1, alignItems: 'center', minHeight: 48, justifyContent: 'center' }}>
+            <Icon name={tb.icon} color={on ? colors.primary : colors.muted} />
+            <Txt size={13} bold={on} center color={on ? colors.primary : colors.muted}>{tb.label}</Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function BackHeader({ title, onBack, dark }: { title: string; onBack: () => void; dark?: boolean }) {
+  const { t, rtl } = useLang();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('واپس', 'Back')} onPress={onBack}
+        style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: dark ? '#3A5058' : colors.line, alignItems: 'center', justifyContent: 'center', transform: [{ scaleX: rtl ? 1 : -1 }] }}>
+        <Icon name="back" color={dark ? '#fff' : colors.ink} />
+      </Pressable>
+      <Txt variant="title" color={dark ? '#fff' : colors.ink}>{title}</Txt>
+    </View>
+  );
+}
+
+/** Wide dashboard layout (business, admin): side navigation on wide screens, top tabs on phones. */
+export function DashShell<K extends string>({ children, tabs, active, onTab, title, refreshing, onRefresh }: {
+  children: ReactNode; tabs: Tab<K>[]; active: K; onTab: (k: K) => void; title: string;
+  refreshing?: boolean; onRefresh?: () => void;
+}) {
+  const wide = useWindowDimensions().width >= 900;
+  const nav = tabs.map((tb) => {
+    const on = tb.key === active;
+    return (
+      <Pressable key={tb.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTab(tb.key)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: on ? colors.primary : 'transparent' }}>
+        <Icon name={tb.icon} size={20} color={on ? '#fff' : colors.onDark} />
+        <Txt size={16} bold={on} color={on ? '#fff' : colors.onDark}>{tb.label}</Txt>
+      </Pressable>
+    );
+  });
+  return (
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.bg }}>
+      <View style={{ backgroundColor: colors.ink, padding: 16, gap: 6, width: wide ? 240 : '100%' }}>
+        <Row gap={10} style={{ paddingBottom: 10 }}>
+          <HijabMark size={34} fill={colors.ink} stroke="#fff" faceFill={colors.ink} />
+          <Txt variant="display" size={18} color="#fff">{title}</Txt>
+        </Row>
+        {wide ? nav : <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>{nav}</ScrollView>}
+      </View>
+      <ScrollView style={{ flex: 1 }}
+        contentContainerStyle={{ padding: wide ? 32 : 18, gap: 16, width: '100%', maxWidth: 1100 }}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+      >{children}</ScrollView>
+    </View>
+  );
+}

@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { HijabMark } from '../components/icons';
+import { PhoneShell } from '../components/shell';
+import { Button, ErrorText, Field, Row, Txt } from '../components/ui';
+import { useLang } from '../i18n';
 import { updatePassword } from '../lib/api';
-import { Button, ErrorText, Field, H1, Muted } from '../components/ui';
 
 // Shown after the user opens a password-reset link from their email.
 export default function NewPassword({ onDone }: { onDone: () => void }) {
+  const { t } = useLang();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -12,23 +15,19 @@ export default function NewPassword({ onDone }: { onDone: () => void }) {
 
   const save = async () => {
     setErr(null);
-    if (pw.length < 8) return setErr('Password must be at least 8 characters');
-    if (pw !== pw2) return setErr('The two passwords do not match');
+    if (pw.length < 8) return setErr(t('پاس ورڈ کم از کم 8 حروف کا ہو', 'Password must be at least 8 characters'));
+    if (pw !== pw2) return setErr(t('دونوں پاس ورڈ ایک جیسے نہیں', 'The two passwords do not match'));
     setBusy(true);
-    try { await updatePassword(pw); onDone(); }
-    catch (e) { setErr((e as Error).message); }
-    finally { setBusy(false); }
+    try { await updatePassword(pw); onDone(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
   return (
-    <View>
-      <H1>Set a new password</H1>
-      <Muted>نیا پاس ورڈ بنائیں</Muted>
-      <View style={{ height: 16 }} />
-      <Field label="New password (8+ characters)" secureTextEntry autoCapitalize="none" value={pw} onChangeText={setPw} />
-      <Field label="Repeat new password" secureTextEntry autoCapitalize="none" value={pw2} onChangeText={setPw2} />
+    <PhoneShell>
+      <Row gap={12}><HijabMark size={48} /><Txt variant="display" size={24}>{t('نیا پاس ورڈ بنائیں', 'Set a new password')}</Txt></Row>
+      <Field label={t('نیا پاس ورڈ (8 یا زیادہ حروف)', 'New password (8+ characters)')} ltr secureTextEntry autoCapitalize="none" value={pw} onChangeText={setPw} />
+      <Field label={t('دوبارہ لکھیں', 'Repeat new password')} ltr secureTextEntry autoCapitalize="none" value={pw2} onChangeText={setPw2} />
       <ErrorText msg={err} />
-      <Button title="Save password" onPress={save} busy={busy} />
-    </View>
+      <Button title={t('پاس ورڈ محفوظ کریں', 'Save password')} onPress={save} busy={busy} />
+    </PhoneShell>
   );
 }
