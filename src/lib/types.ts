@@ -10,6 +10,7 @@ export interface Profile {
   skills: string[];
   cnic_last4: string | null;
   language: string;
+  whatsapp_opt_in: boolean;
 }
 
 export interface Job {

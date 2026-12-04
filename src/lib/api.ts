@@ -39,10 +39,15 @@ export async function getMyProfile(): Promise<Profile | null> {
 
 export async function createProfile(p: {
   role: Role; full_name: string; phone: string; city: string; skills: string[]; cnic_last4: string | null;
+  whatsapp_opt_in: boolean;
 }) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error('Not signed in');
   check(await supabase.from('profiles').insert({ id: u.user.id, ...p, phone: normalizePhone(p.phone) }));
+}
+
+export async function setWhatsAppOptIn(id: string, on: boolean) {
+  check(await supabase.from('profiles').update({ whatsapp_opt_in: on }).eq('id', id));
 }
 
 export async function listMyJobs(profile: Profile): Promise<Job[]> {

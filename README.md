@@ -22,7 +22,7 @@ so the rules hold whatever the client sends.
 
 ## Setup
 
-1. **Supabase**: create a project, open SQL Editor, run `supabase/migrations/0001_init.sql`.
+1. **Supabase**: create a project, open SQL Editor, run `supabase/migrations/0001_init.sql`, then `0002_whatsapp.sql`.
    Then Authentication → Sign In / Providers → Email: turn **off** "Confirm email"
    (sign-in is phone number + 6-digit PIN, mapped to a synthetic email; no SMS provider needed for the MVP).
 2. `cp .env.example .env` and fill in the URL and anon key (Project Settings → API).
@@ -39,9 +39,14 @@ Add the two `EXPO_PUBLIC_SUPABASE_*` environment variables in the Vercel project
 npx eas-cli@latest build -p android --profile preview
 ```
 
+## WhatsApp
+
+Job alerts and a WhatsApp bot for workers (`jobs`, `accept <code>`, `done <code>`, `paisa`).
+Setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+
 ## Roadmap
 
-- WhatsApp integration (job alerts, OTP, voice notes) via WhatsApp Business Cloud API + Supabase Edge Functions
+- WhatsApp: OTP login, Urdu voice notes, interactive buttons
 - SMS / WhatsApp OTP instead of PIN
 - Real payment partner (escrow) and CNIC payout integration
 - Ratings, dispute resolution console, more languages (Punjabi, Sindhi, Pashto)

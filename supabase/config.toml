@@ -1,0 +1,9 @@
+project_id = "tarkeeia-niswan"
+
+# Meta calls this webhook without a Supabase JWT; it checks Meta's signature instead.
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+# Called by a Database Webhook; it checks the x-webhook-secret header instead.
+[functions.whatsapp-notify]
+verify_jwt = false
