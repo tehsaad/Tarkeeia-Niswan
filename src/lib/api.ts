@@ -1,0 +1,81 @@
+import { supabase } from './supabase';
+import type { Job, Payout, Profile, Role } from './types';
+
+// Workers may have no email, so sign-in is phone number + 6-digit PIN.
+// The phone is mapped to a synthetic email; no SMS provider is needed for the MVP.
+// (Later: WhatsApp / SMS OTP.)
+export function normalizePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('92')) return digits;
+  if (digits.startsWith('0')) return '92' + digits.slice(1);
+  return '92' + digits;
+}
+const phoneEmail = (phone: string) => `${normalizePhone(phone)}@phone.tarkeeia.app`;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function check<R extends { data: any; error: { message: string } | null }>(res: R): NonNullable<R['data']> {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+export async function signIn(phone: string, pin: string) {
+  check(await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password: pin }));
+}
+
+export async function signUp(phone: string, pin: string) {
+  const data = check(await supabase.auth.signUp({ email: phoneEmail(phone), password: pin }));
+  if (!data.session) {
+    throw new Error('Account created but not signed in. Turn off "Confirm email" in Supabase Auth settings.');
+  }
+}
+
+export const signOut = () => supabase.auth.signOut();
+
+export async function getMyProfile(): Promise<Profile | null> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return null;
+  return check(await supabase.from('profiles').select('*').eq('id', u.user.id).maybeSingle()) as Profile | null;
+}
+
+export async function createProfile(p: {
+  role: Role; full_name: string; phone: string; city: string; skills: string[]; cnic_last4: string | null;
+}) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error('Not signed in');
+  check(await supabase.from('profiles').insert({ id: u.user.id, ...p, phone: normalizePhone(p.phone) }));
+}
+
+export async function listMyJobs(profile: Profile): Promise<Job[]> {
+  const col = profile.role === 'customer' ? 'customer_id' : 'worker_id';
+  return check(
+    await supabase.from('jobs').select('*').eq(col, profile.id).order('created_at', { ascending: false }),
+  ) as Job[];
+}
+
+export async function listOpenJobs(): Promise<Job[]> {
+  return check(
+    await supabase.from('jobs').select('*').eq('status', 'open').order('created_at', { ascending: false }),
+  ) as Job[];
+}
+
+export async function listMyPayouts(): Promise<Payout[]> {
+  return check(await supabase.from('payouts').select('*').order('created_at', { ascending: false })) as Payout[];
+}
+
+export async function getCounterparty(id: string): Promise<Pick<Profile, 'full_name' | 'phone' | 'city'> | null> {
+  return check(await supabase.from('profiles').select('full_name, phone, city').eq('id', id).maybeSingle());
+}
+
+const rpc = async (fn: string, args: Record<string, unknown>) => check(await supabase.rpc(fn, args));
+
+export const postJob = (j: { title: string; description: string; category: string; city: string; wage_pkr: number }) =>
+  rpc('post_job', {
+    p_title: j.title, p_description: j.description, p_category: j.category, p_city: j.city, p_wage_pkr: j.wage_pkr,
+  });
+export const acceptJob = (id: string) => rpc('accept_job', { p_job: id });
+export const fundEscrow = (id: string) => rpc('fund_escrow', { p_job: id });
+export const markCompleted = (id: string) => rpc('mark_completed', { p_job: id });
+export const releasePayment = (id: string) => rpc('release_payment', { p_job: id });
+export const cancelJob = (id: string) => rpc('cancel_job', { p_job: id });
+export const raiseDispute = (id: string, reason: string) => rpc('raise_dispute', { p_job: id, p_reason: reason });
+export const simulateCollected = (id: string) => rpc('simulate_cash_collected', { p_payout: id });
