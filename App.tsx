@@ -8,6 +8,7 @@ import { isConfigured, supabase } from './src/lib/supabase';
 import type { Profile } from './src/lib/types';
 import AuthScreen from './src/screens/AuthScreen';
 import Home from './src/screens/Home';
+import NewPassword from './src/screens/NewPassword';
 import ProfileSetup from './src/screens/ProfileSetup';
 import { colors } from './src/theme';
 
@@ -15,6 +16,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
+  const [recovering, setRecovering] = useState(false);
 
   const loadProfile = useCallback(async () => {
     try { setProfile(await getMyProfile()); } catch { setProfile(null); }
@@ -27,7 +29,8 @@ export default function App() {
       if (data.session) await loadProfile();
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       setSession(s);
       if (s) loadProfile(); else setProfile(null);
     });
@@ -44,6 +47,7 @@ export default function App() {
     );
   } else if (!ready) body = <ActivityIndicator color={colors.primary} />;
   else if (!session) body = <AuthScreen />;
+  else if (recovering) body = <NewPassword onDone={() => setRecovering(false)} />;
   else if (!profile) body = <ProfileSetup onDone={loadProfile} />;
   else return (
     <SafeAreaView style={s.root}><View style={s.inner}><Home profile={profile} /></View><StatusBar style="dark" /></SafeAreaView>

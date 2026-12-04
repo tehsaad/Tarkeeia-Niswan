@@ -1,7 +1,8 @@
 import { supabase } from './supabase';
 import type { Job, Payout, Profile, Role } from './types';
 
-// Workers may have no email, so sign-in is phone number + 6-digit PIN.
+// Workers may have no email, so the default sign-in is phone number + 6-digit PIN
+// (email + password is also offered).
 // The phone is mapped to a synthetic email; no SMS provider is needed for the MVP.
 // (Later: WhatsApp / SMS OTP.)
 export function normalizePhone(raw: string): string {
@@ -27,6 +28,31 @@ export async function signUp(phone: string, pin: string) {
   if (!data.session) {
     throw new Error('Account created but not signed in. Turn off "Confirm email" in Supabase Auth settings.');
   }
+}
+
+// Email + password, for people who have an email address.
+const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+
+export async function signInEmail(email: string, password: string) {
+  check(await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
+}
+
+export async function signUpEmail(email: string, password: string) {
+  if (!isEmail(email)) throw new Error('Enter a valid email address');
+  if (email.trim().toLowerCase().endsWith('@phone.tarkeeia.app')) throw new Error('Use "Mobile + PIN" for a phone account');
+  const data = check(await supabase.auth.signUp({ email: email.trim().toLowerCase(), password }));
+  if (!data.session) throw new Error('Account created. Check your email to confirm it, then sign in.');
+}
+
+// Sends a reset link that opens this app; App.tsx then shows NewPassword.
+export async function sendPasswordReset(email: string) {
+  if (!isEmail(email)) throw new Error('Enter your email address first');
+  const redirectTo = typeof window !== 'undefined' && window.location ? window.location.origin : undefined;
+  check(await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo }));
+}
+
+export async function updatePassword(password: string) {
+  check(await supabase.auth.updateUser({ password }));
 }
 
 export const signOut = () => supabase.auth.signOut();

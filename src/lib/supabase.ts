@@ -13,6 +13,7 @@ export const supabase = createClient(url || 'http://localhost', anonKey || 'miss
     storage: Platform.OS === 'web' ? undefined : AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // On the web, pick up the session from a password-reset link.
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });
