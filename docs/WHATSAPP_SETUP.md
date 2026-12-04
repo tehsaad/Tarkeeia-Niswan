@@ -10,42 +10,35 @@ How it works: triggers on `jobs` and `payouts` write rows into `notifications` �
 
 Project ref below: `ndufsisstcfvorshepao`.
 
-## 1. Database
-SQL Editor → run `supabase/migrations/0002_whatsapp.sql`.
+## Already done (2026-12-04)
+- Migrations `0002`–`0005` are applied to project `ndufsisstcfvorshepao`.
+- Edge Functions `whatsapp-webhook` and `whatsapp-notify` are deployed (JWT check off; see below).
+- Alerts are wired: the `notifications_send` trigger (migration `0003`, pg_net) posts each new
+  pending notification's id to `whatsapp-notify`. No dashboard Database Webhook or shared secret is
+  needed: the function loads and claims the row itself, so a caller can only send what is already queued.
 
-## 2. Meta (WhatsApp Cloud API)
+To redeploy after a code change: `npx supabase functions deploy <name> --project-ref ndufsisstcfvorshepao`.
+
+## 1. Meta (WhatsApp Cloud API)
 1. developers.facebook.com → My Apps → Create app → type **Business** → add the **WhatsApp** product.
 2. WhatsApp → API Setup: note the **Phone number ID** and generate an **access token**
    (the temporary one lasts 24 h; for the demo create a permanent System User token in Business Settings).
 3. In test mode you can only message up to 5 numbers you add under "To". Add your team's phones.
 4. App settings → Basic: note the **App secret**.
 
-## 3. Deploy the Edge Functions
-With the Supabase CLI, from the repo root:
-```bash
-npx supabase login
-npx supabase functions deploy whatsapp-webhook --project-ref ndufsisstcfvorshepao
-npx supabase functions deploy whatsapp-notify --project-ref ndufsisstcfvorshepao
-npx supabase secrets set --project-ref ndufsisstcfvorshepao \
-  WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_APP_SECRET=... \
-  WHATSAPP_VERIFY_TOKEN=<any random string> WEBHOOK_SECRET=<another random string> \
-  APP_URL=https://tarkeeia-niswan.vercel.app
-```
-`supabase/config.toml` turns off JWT checks for both functions; each checks its own secret instead.
+## 2. Edge Function secrets
+Supabase dashboard → Edge Functions → Secrets (or `npx supabase secrets set --project-ref ndufsisstcfvorshepao ...`):
+- `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` from step 1
+- `WHATSAPP_VERIFY_TOKEN`: any random string you make up (used once in step 3)
+- optional: `APP_URL` (default https://tarkeeia-niswan.vercel.app)
 
-## 4. Connect Meta → webhook
+## 3. Connect Meta → webhook
 WhatsApp → Configuration → Webhook:
 - Callback URL: `https://ndufsisstcfvorshepao.supabase.co/functions/v1/whatsapp-webhook`
 - Verify token: the `WHATSAPP_VERIFY_TOKEN` you chose
 - Then **Manage → subscribe to `messages`**.
 
-## 5. Connect database → notify function
-Supabase → Database → Webhooks → Create:
-- Table `notifications`, event **Insert**, type **HTTP Request**, method POST
-- URL `https://ndufsisstcfvorshepao.supabase.co/functions/v1/whatsapp-notify`
-- HTTP header `x-webhook-secret` = the `WEBHOOK_SECRET` you chose
-
-## 6. Messages outside the 24-hour window (optional for the demo)
+## 4. Messages outside the 24-hour window (optional for the demo)
 WhatsApp only lets a business send free text within 24 h of the person's last message. For alerts
 after that, create a message template (category **Utility**), for example named `job_update` with body
 `{{1}}`, get it approved, and set `WHATSAPP_TEMPLATE=job_update` (and `WHATSAPP_TEMPLATE_LANG`, default `en`).

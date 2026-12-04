@@ -4,6 +4,6 @@ project_id = "tarkeeia-niswan"
 [functions.whatsapp-webhook]
 verify_jwt = false
 
-# Called by a Database Webhook; it checks the x-webhook-secret header instead.
+# Called by the notifications_send trigger (pg_net); it trusts only the row id and claims the row itself.
 [functions.whatsapp-notify]
 verify_jwt = false
