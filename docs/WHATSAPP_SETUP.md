@@ -35,7 +35,7 @@ To redeploy after a code change: `npx supabase functions deploy <name> --project
 Supabase dashboard → Edge Functions → Secrets (or `npx supabase secrets set --project-ref ndufsisstcfvorshepao ...`):
 - `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` from step 1
 - `WHATSAPP_VERIFY_TOKEN`: any random string you make up (used once in step 3)
-- optional: `APP_URL` (default https://tarkeeia-niswan.vercel.app)
+- optional: `APP_URL` (default https://taraqqi-e-niswan.vercel.app)
 
 ## 3. Connect Meta → webhook
 WhatsApp → Configuration → Webhook:

@@ -24,7 +24,7 @@ const KNOWN = new Set(['stop', 'start', 'بند', 'چالو', 'jobs', 'job', 'ka
   'done', 'mukammal', 'مکمل', 'paisa', 'paise', 'pay', 'payout', 'money', 'پیسے', 'رقم', 'help', 'مدد']);
 const PILOT = '\n\nپائلٹ: ایسکرو اور ادائیگیاں فرضی ہیں، کوئی اصل رقم نہیں۔\nPilot: escrow and payouts are simulated; no real money moves.';
 
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://tarkeeia-niswan.vercel.app';
+const APP_URL = Deno.env.get('APP_URL') ?? 'https://taraqqi-e-niswan.vercel.app';
 const rs = (n: number) => 'Rs ' + n.toLocaleString('en-PK');
 const code = (id: string) => id.replace(/-/g, '').slice(0, 6);
 
