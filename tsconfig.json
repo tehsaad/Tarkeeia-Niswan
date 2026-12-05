@@ -5,6 +5,8 @@
   },
   "exclude": [
     "supabase/functions",
-    "node_modules"
+    "node_modules",
+    "openclaw-bridge",
+    "supabase"
   ]
 }

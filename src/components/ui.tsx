@@ -1,8 +1,9 @@
 import { ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, Animated, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { LANGS, STATUS_LABELS, useLang } from '../i18n';
+import { usePressScale } from './motion';
 import { colors, fonts, statusTone } from '../theme';
 
 type TxtVariant = 'body' | 'muted' | 'small' | 'label' | 'title' | 'display' | 'num';
@@ -57,21 +58,27 @@ export function Button({ title, onPress, variant = 'primary', busy, disabled, sm
   icon?: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
   const v = BTN[variant];
+  const press = usePressScale();
+  const flat = StyleSheet.flatten(style);
   return (
+    <Animated.View style={[press.style, flat?.alignSelf ? { alignSelf: flat.alignSelf } : null, flat?.flex ? { flex: flat.flex } : null]}>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={busy || disabled}
       style={({ pressed }) => [{
         minHeight: small ? 44 : 52, paddingHorizontal: small ? 16 : 22, borderRadius: small ? 12 : 14,
         backgroundColor: v.bg, borderWidth: v.border ? 1.5 : 0, borderColor: v.border,
         alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-        opacity: pressed ? 0.85 : disabled ? 0.5 : 1,
-      }, style]}
+        opacity: pressed ? 0.88 : disabled ? 0.5 : 1,
+      }, style, { alignSelf: undefined, flex: undefined }]}
     >
       {busy ? <ActivityIndicator color={v.fg} /> : <>{icon}<Txt bold color={v.fg} size={small ? 15 : 17} center>{title}</Txt></>}
     </Pressable>
+    </Animated.View>
   );
 }
 

@@ -1,6 +1,7 @@
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { HijabMark } from '../components/icons';
+import { Enter } from '../components/motion';
 import { Button, LangPicker, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
 import { colors } from '../theme';
@@ -51,7 +52,7 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
       <View style={[wrap, { paddingBottom: 8 }]}><LangPicker /></View>
 
       <View style={[wrap, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: 32, paddingVertical: 32 }]}>
-        <View style={{ flex: wide ? 1 : undefined, gap: 18, width: wide ? undefined : '100%' }}>
+        <Enter style={{ flex: wide ? 1 : undefined, gap: 18, width: wide ? undefined : '100%' }}>
           <Txt variant="display" size={wide ? 64 : 40}>{t('ہنر آپ کا، عزت آپ کی، اجرت پوری۔', 'Your skill, your dignity, your full wage.')}</Txt>
           <Txt size={19} color={colors.soft} style={{ maxWidth: 620 }}>
             {t('گھروں اور کاروباروں کو قابلِ اعتماد خواتین کارکن ملتی ہیں۔ کارکن کو اس کی پوری اجرت ملتی ہے، اپنے شناختی کارڈ پر نقد، بینک اکاؤنٹ کے بغیر۔',
@@ -61,8 +62,8 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
             <Button title={t('کام تلاش کریں', 'Find work')} onPress={onSignIn} />
             <Button variant="outline" title={t('کارکن بک کریں', 'Book a worker')} onPress={onSignIn} />
           </Row>
-        </View>
-        <HeroArt />
+        </Enter>
+        <Enter delay={180} distance={24}><HeroArt /></Enter>
       </View>
 
       <View style={{ backgroundColor: '#fff' }}>

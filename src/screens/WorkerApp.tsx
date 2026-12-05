@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { HijabMark, Icon } from '../components/icons';
 import JobCard from '../components/JobCard';
+import { useCountUp } from '../components/motion';
 import { PhoneShell, Tab } from '../components/shell';
 import { Card, ErrorText, Row, Stat, Txt } from '../components/ui';
 import { useLoad } from '../hooks/useLoad';
@@ -25,6 +26,10 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
     return { mine, open, payouts };
   }, { mine: [] as Job[], open: [] as Job[], payouts: [] as Payout[] });
 
+  const ready = data.payouts.filter((p) => p.status === 'ready');
+  const readySum = ready.reduce((s, p) => s + p.amount_pkr, 0);
+  const readyShown = useCountUp(readySum);
+
   if (about) return <About onBack={() => setAbout(false)} />;
   if (collect) return <Collect payout={collect} onBack={() => setCollect(null)} onChange={reload} />;
 
@@ -34,8 +39,6 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
     { key: 'money', label: t('رقم', 'Money'), icon: 'cash' },
     { key: 'me', label: t('میں', 'Me'), icon: 'user' },
   ];
-  const ready = data.payouts.filter((p) => p.status === 'ready');
-  const readySum = ready.reduce((s, p) => s + p.amount_pkr, 0);
   const earned = data.payouts.reduce((s, p) => s + p.amount_pkr, 0);
   const current = data.mine.filter((j) => ['assigned', 'funded', 'completed', 'disputed'].includes(j.status));
   const nearby = data.open.filter((j) => !profile.city || j.city.toLowerCase() === profile.city.toLowerCase());
@@ -46,7 +49,7 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
     <Pressable accessibilityRole="button" onPress={() => setCollect(ready[0])}>
       <Card tone="dark" style={{ padding: 20 }}>
         <Txt color={colors.onDark}>{t('آپ کی رقم تیار ہے', 'Your money is ready')}</Txt>
-        <Txt variant="num" bold size={40} color={colors.money}>{rs(readySum)}</Txt>
+        <Txt variant="num" bold size={40} color={colors.money}>{rs(readyShown)}</Txt>
         <Row gap={6}><Icon name="cash" color="#fff" size={20} /><Txt color="#fff">{t('وصول کرنے کا طریقہ دیکھیں', 'See how to collect')}</Txt></Row>
       </Card>
     </Pressable>

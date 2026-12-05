@@ -1,0 +1,8 @@
+{
+  "name": "tarkeeia-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Connects Tarkeeia Niswan (Supabase) to WhatsApp through OpenClaw",
+  "type": "module",
+  "openclaw": { "extensions": ["./index.ts"] }
+}

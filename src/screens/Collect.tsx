@@ -2,6 +2,7 @@ import * as Speech from 'expo-speech';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../components/icons';
+import { Enter, stagger, useCountUp } from '../components/motion';
 import { BackHeader, PhoneShell } from '../components/shell';
 import { Button, ErrorText, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
@@ -27,6 +28,7 @@ export default function Collect({ payout, onBack, onChange }: { payout: Payout; 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const ready = payout.status === 'ready';
+  const amount = useCountUp(payout.amount_pkr);
   const steps = [
     t('اپنا اصل شناختی کارڈ ساتھ لے جائیں۔ فوٹو کاپی نہیں چلے گی۔', 'Take your original CNIC. A photocopy will not work.'),
     t('قریبی جاز کیش یا ایزی پیسہ ایجنٹ کے پاس جائیں۔', 'Go to a nearby JazzCash or Easypaisa agent.'),
@@ -38,7 +40,7 @@ export default function Collect({ payout, onBack, onChange }: { payout: Payout; 
       <BackHeader title={t('رقم وصول کریں', 'Collect your money')} onBack={onBack} dark />
       <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
         <Txt center color={colors.onDark}>{ready ? t('آپ کی رقم تیار ہے', 'Your money is ready') : t('یہ رقم وصول ہو چکی ہے', 'This money has been collected')}</Txt>
-        <Txt variant="num" bold size={48} color={colors.money} center>{rs(payout.amount_pkr)}</Txt>
+        <Txt variant="num" bold size={48} color={colors.money} center>{rs(amount)}</Txt>
         <Txt center color={colors.onDark}>{t('حوالہ نمبر', 'Reference number')}</Txt>
         <Txt variant="num" size={30} color="#fff" center style={{ letterSpacing: 3 }} >{fmtRef(payout.reference_code)}</Txt>
         {ready ? (
@@ -50,12 +52,12 @@ export default function Collect({ payout, onBack, onChange }: { payout: Payout; 
         <View style={{ backgroundColor: colors.bg, borderRadius: 24, padding: 20, gap: 12 }}>
           <Txt variant="display" size={20}>{t('رقم کیسے لیں', 'How to collect')}</Txt>
           {steps.map((s, i) => (
-            <Row key={i} gap={12} style={{ alignItems: 'flex-start' }}>
+            <Enter key={i} delay={300 + stagger(i, 90)}><Row gap={12} style={{ alignItems: 'flex-start' }}>
               <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Txt variant="num" bold color="#fff">{String(i + 1)}</Txt>
               </View>
               <Txt style={{ flex: 1 }}>{s}</Txt>
-            </Row>
+            </Row></Enter>
           ))}
           <ErrorText msg={err} />
           <Button variant="outline" title={t('ایجنٹ نے رقم دے دی (نمونہ)', 'The agent paid me (demo)')} busy={busy} onPress={async () => {

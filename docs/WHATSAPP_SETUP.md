@@ -1,5 +1,10 @@
 # WhatsApp setup
 
+> **Current setup (free):** WhatsApp runs through OpenClaw on a PC. See
+> [`openclaw-bridge/README.md`](../openclaw-bridge/README.md). Migration `0008` sets
+> `private.settings.whatsapp_provider = 'openclaw'`, so the Meta path below is
+> switched off. Set it back to `'meta'` to use the Meta Cloud API instead.
+
 What it does:
 - **Alerts:** job accepted, money held in escrow, work done, payout ready (with the reference number), disputes, cancellations, and new jobs in a worker's city that match her skills.
 - **Bot:** a worker can use the platform from WhatsApp alone: `jobs`, `accept <code>`, `done <code>`, `paisa`, `help`, `stop` / `start`. Urdu words (کام، قبول، مکمل، پیسے، مدد) work too.

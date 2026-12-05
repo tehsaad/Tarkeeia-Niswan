@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { Enter } from '../components/motion';
 import { HijabMark, Icon } from '../components/icons';
 import { BackHeader } from '../components/shell';
 import { Button, ErrorText, Field, LangPicker, Row, Segmented, Txt } from '../components/ui';
@@ -55,7 +56,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
         </Row>
       </View>
 
-      <View style={{ padding: 24, gap: 16 }}>
+      <Enter key={mode} style={{ padding: 24, gap: 16 }}>
         <Txt variant="title">{t('خوش آمدید', 'Welcome')}</Txt>
         <Segmented
           options={[{ key: 'phone', label: t('موبائل اور پن', 'Mobile + PIN') }, { key: 'email', label: t('ای میل', 'Email') }]}
@@ -77,7 +78,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
         <Button title={t('نیا اکاؤنٹ بنائیں', 'Create account')} variant="outline" onPress={() => run('up')} busy={busy === 'up'} />
         {mode === 'email' ? <Button title={t('پاس ورڈ بھول گئے؟', 'Forgot password?')} variant="quiet" onPress={() => run('reset')} busy={busy === 'reset'} /> : null}
         <Txt variant="small" center>{t('آپ کی رقم صرف آپ کے شناختی کارڈ پر ملتی ہے۔ ہم پورا شناختی کارڈ نمبر محفوظ نہیں کرتے۔', 'Your pay is collected only with your own CNIC. We never store your full CNIC number.')}</Txt>
-      </View>
+      </Enter>
     </ScrollView>
   );
 }

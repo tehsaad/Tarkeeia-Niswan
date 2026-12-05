@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from
 import { useLang } from '../i18n';
 import { colors } from '../theme';
 import { HijabMark, Icon } from './icons';
+import { Enter } from './motion';
 import { Row, Txt } from './ui';
 
 export type Tab<K extends string> = { key: K; label: string; icon: Parameters<typeof Icon>[0]['name'] };
@@ -17,7 +18,7 @@ export function PhoneShell<K extends string>({ children, tabs, active, onTab, re
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 32 }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
-      >{children}</ScrollView>
+      ><Enter key={String(active ?? '')} style={{ gap: 14 }}>{children}</Enter></ScrollView>
       {tabs && onTab ? <TabBar tabs={tabs} active={active!} onTab={onTab} /> : null}
     </View>
   );
@@ -83,7 +84,7 @@ export function DashShell<K extends string>({ children, tabs, active, onTab, tit
       <ScrollView style={{ flex: 1 }}
         contentContainerStyle={{ padding: wide ? 32 : 18, gap: 16, width: '100%', maxWidth: 1100 }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
-      >{children}</ScrollView>
+      ><Enter key={active} style={{ gap: 16 }}>{children}</Enter></ScrollView>
     </View>
   );
 }
