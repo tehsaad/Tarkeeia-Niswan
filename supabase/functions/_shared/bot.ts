@@ -87,8 +87,8 @@ export async function handle(from: string, text: string, opts: { quietForStrange
     if (error) return say('یہ کام دستیاب نہیں۔ That job is no longer open. Send "jobs" to see others.', me.id);
     return say(
       `شکریہ! آپ نے "${job.title}" لے لیا (${rs(job.wage_pkr)})۔\n` +
-      'گاہک ایپ میں تصدیق کرے گا۔ کام اور اجرت گاہک سے براہِ راست طے کریں۔\n' +
-      'Done. The customer will confirm in the app. Agree the work and pay directly with the customer.' + PILOT, me.id);
+      'گاہک اب ایپ میں طے شدہ اجرت جمع کرائے گا۔ رقم کی تصدیق کا پیغام آنے تک کام شروع نہ کریں۔\n' +
+      'Done. The customer will now pay the agreed wage in the app. Do not start until you get the message that the payment is confirmed.' + PILOT, me.id);
   }
 
   if (['done', 'mukammal', 'مکمل'].includes(cmd)) {
