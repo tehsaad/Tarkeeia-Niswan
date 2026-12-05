@@ -40,7 +40,7 @@ export default function App() {
 }
 
 function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { rtl } = useLang();
+  const { rtl, t } = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
@@ -55,7 +55,17 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (!isConfigured) { setReady(true); return; }
     supabase.auth.getSession().then(async ({ data }) => {
       // A link such as ?demo=worker or ?demo=business opens a demo straight away.
-      const want = Platform.OS === 'web' ? new URLSearchParams(window.location.search).get('demo') : null;
+      // With no link at all, a first-time visitor goes straight into the worker demo:
+      // no sign-in screen. ?signin opens the sign-in page for real accounts, and
+      // "Exit demo" leads to the home page without starting a new demo.
+      const q = Platform.OS === 'web' ? new URLSearchParams(window.location.search) : null;
+      if (q?.has('signin')) {
+        window.history.replaceState(null, '', window.location.pathname);
+        sessionStorage.setItem('tn.noauto', '1');
+        setScreen('auth');
+      }
+      let want = q?.get('demo') ?? null;
+      if (!want && Platform.OS === 'web' && !data.session && !q?.has('signin') && !sessionStorage.getItem('tn.noauto')) want = 'worker';
       if (want === 'worker' || want === 'business') {
         window.history.replaceState(null, '', window.location.pathname);
         const s = data.session;
@@ -82,7 +92,12 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
       <Txt variant="muted">Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see README).</Txt>
     </View>
   );
-  else if (!ready || !fontsLoaded) body = <ActivityIndicator style={{ marginTop: 80 }} color={colors.primary} size="large" />;
+  else if (!ready || !fontsLoaded) body = (
+    <View style={{ marginTop: 80, alignItems: 'center', gap: 14, paddingHorizontal: 24 }}>
+      <ActivityIndicator color={colors.primary} size="large" />
+      {fontsLoaded ? <Txt center variant="muted">{t('آپ کے لیے نمونہ کھل رہا ہے… نہ اکاؤنٹ، نہ پاس ورڈ۔', 'Opening a demo for you… no account, no password.')}</Txt> : null}
+    </View>
+  );
   else if (!session) {
     if (screen === 'landing') body = <Landing onSignIn={() => setScreen('auth')} onAbout={() => setScreen('about')} />;
     else if (screen === 'about') body = <About onBack={() => setScreen('landing')} />;

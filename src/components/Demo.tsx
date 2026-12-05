@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLang } from '../i18n';
+import { Platform } from 'react-native';
 import { signOut, startDemo, switchDemoSide, type DemoSide } from '../lib/api';
 import type { Profile } from '../lib/types';
 import { colors } from '../theme';
@@ -46,7 +47,7 @@ export function TryDemo({ dark, compact }: { dark?: boolean; compact?: boolean }
 
 /** Shown on top of every screen in a demo: who you are, and a switch to the other side. */
 export function DemoBar({ profile }: { profile: Profile }) {
-  const { t } = useLang();
+  const { t, lang, setLang } = useLang();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const worker = profile.role === 'worker';
@@ -66,7 +67,12 @@ export function DemoBar({ profile }: { profile: Profile }) {
               setBusy(true); setErr(false);
               try { await switchDemoSide(); } catch { setErr(true); } finally { setBusy(false); }
             }} />
-          <Pressable accessibilityRole="button" onPress={() => signOut()} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+          <Button small variant="outline" title={lang === 'en' ? 'اردو' : 'English'} onPress={() => setLang(lang === 'en' ? 'ur' : 'en')} />
+          <Pressable accessibilityRole="button" onPress={() => {
+            // Go to the home page, and do not open a new demo by itself.
+            if (Platform.OS === 'web') sessionStorage.setItem('tn.noauto', '1');
+            signOut();
+          }} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
             <Txt bold size={15} color={colors.ink} style={{ textDecorationLine: 'underline' }}>{t('ختم کریں', 'Exit demo')}</Txt>
           </Pressable>
         </Row>

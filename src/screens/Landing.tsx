@@ -2,6 +2,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { HijabMark } from '../components/icons';
 import { Bunting } from '../components/bunting';
+import { startDemo } from '../lib/api';
 import { TryDemo } from '../components/Demo';
 import { Enter } from '../components/motion';
 import { Button, LangPicker, Row, Txt } from '../components/ui';
@@ -49,7 +50,7 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
         <Row gap={10}><HijabMark size={40} /><Txt variant="display" size={20}>{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt></Row>
         <Row gap={10} wrap>
           <Button small variant="quiet" title={t('ہمارے بارے میں', 'About')} onPress={onAbout} />
-          <Button small variant="dark" title={t('داخل ہوں', 'Sign in')} onPress={onSignIn} />
+          <Button small variant="quiet" title={t('اکاؤنٹ ہے؟ داخل ہوں', 'Have an account? Sign in')} onPress={onSignIn} />
         </Row>
       </Row>
       <Bunting />
@@ -63,9 +64,6 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
               'Homes and businesses find trusted women workers. Each worker gets her full wage, in cash against her own CNIC, with no bank account needed.')}
           </Txt>
           <TryDemo />
-          <Row wrap gap={12}>
-            <Button variant="outline" title={t('اپنا اکاؤنٹ بنائیں یا داخل ہوں', 'Sign up or sign in')} onPress={onSignIn} />
-          </Row>
         </Enter>
         <Enter delay={180} distance={24}><HeroArt /></Enter>
       </View>
@@ -89,12 +87,12 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
         <View style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 24, padding: 28, gap: 10 }}>
           <Txt variant="display" size={26} color="#fff">{t('کارکن خواتین کے لیے', 'For women workers')}</Txt>
           {[t('اپنے شہر اور ہنر کے مطابق کام', 'Work that matches your city and skills'), t('کام شروع کرنے سے پہلے رقم محفوظ', 'Money held before you start'), t('شناختی کارڈ پر نقد وصولی، بینک اکاؤنٹ ضروری نہیں', 'Cash against your CNIC, no bank account needed'), t('واٹس ایپ پر بھی کام قبول کریں', 'Accept jobs on WhatsApp too')].map((s) => <Txt key={s} color="#fff">• {s}</Txt>)}
-          <Button variant="money" title={t('مفت اکاؤنٹ بنائیں', 'Create a free account')} onPress={onSignIn} style={{ alignSelf: 'flex-start' }} />
+          <Button variant="money" title={t('کارکن بن کر دیکھیں', 'Try as a worker')} onPress={() => startDemo('worker').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
         </View>
         <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: 24, padding: 28, gap: 10, borderWidth: 1.5, borderColor: colors.hair }}>
           <Txt variant="display" size={26}>{t('گھروں اور کاروباروں کے لیے', 'For homes and businesses')}</Txt>
           {[t('تصدیق شدہ کارکن، آپ کے علاقے میں', 'Verified workers near you'), t('رقم تب جاری ہو جب آپ مطمئن ہوں', 'Pay is released when you are satisfied'), t('کئی کارکنوں کی ایک ساتھ بکنگ اور ماہانہ رسید', 'Book several workers at once, with monthly bills'), t('مسئلہ ہو تو ہماری ٹیم فیصلہ کرتی ہے', 'If there is a problem, our team decides')].map((s) => <Txt key={s}>• {s}</Txt>)}
-          <Button variant="dark" title={t('کاروباری اکاؤنٹ کھولیں', 'Open a business account')} onPress={onSignIn} style={{ alignSelf: 'flex-start' }} />
+          <Button variant="dark" title={t('کاروبار بن کر دیکھیں', 'Try as a business')} onPress={() => startDemo('business').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
         </View>
       </View>
 
