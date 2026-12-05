@@ -1,135 +1,103 @@
-# Taraqqi-e-Niswan · ترقیِ نسواں
+# Taraqqi-e-Niswan | ترقیِ نسواں
 
-**Live:** https://taraqqi-e-niswan.vercel.app · no sign-up needed: tap **Try as a worker** or **Try as a business**,
-or open https://taraqqi-e-niswan.vercel.app/?demo=worker or https://taraqqi-e-niswan.vercel.app/?demo=business directly.
+Direct access to work and transparent wage tracking for home-based women in Pakistan.
 
-Softcom '27 Hackathon · Team **Credimus** · track: **Inclusion and Accessibility**
+Softcom '27 Hackathon · Team Credimus · Selected track: Inclusion and Accessibility
+
+[Live project](https://taraqqi-e-niswan.vercel.app) · [Watch the demo on YouTube](https://www.youtube.com/watch?v=StHn2_IFDmU&t=2s) · [GitHub repository](https://github.com/tehsaad/Tarkeeia-Niswan) · [Technical report](REPORT.md)
+
+> **Submission status:** CashUI remained in our remote development workspace due to the hackathon time constraint. It was not pushed, deployed or tested before submission and remains part of our planned payment workflow. The submitted prototype simulates wage funding, release and cash collection. No real money moves and no demonstration reference is redeemable at an agent.
 
 ## The problem
 
-Across Pakistan, millions of women earn from home or by the day: stitching, cooking, cleaning, packing,
-embroidery. Most of them find work through a middleman (*thekedar*) who keeps part of the wage, pays late,
-or does not pay at all. Many have no bank account, and many read slowly or not at all. Apps for jobs and
-payments assume a bank account, fluent English and a password. These women are left out, and they bear
-the risk of every job.
+Home-based and daily-wage workers can face delayed wages, deductions by middlemen and non-payment. Conventional job and payment platforms can exclude people who do not have a bank account, read slowly, share a basic phone or speak a local language rather than English.
 
-## Who it is for
+Our target user is Shazia, a 34-year-old home-based tailor in Lahore who speaks Urdu and Punjabi, reads Urdu slowly, shares an Android phone with her family and has no bank account. She needs to understand the agreed wage, accept suitable work and track payment status independently. Small businesses and households are the buyers. Buyers are responsible for all pickup, delivery and logistics.
 
-**Shazia, 34, a home-based tailor in Lahore.** She speaks Urdu and Punjabi, reads Urdu slowly, shares one
-basic Android phone with her family, uses WhatsApp every day, and has no bank account. She wants to take
-work directly from local shops and homes, and to be sure she will be paid in full.
+## Try the project (no sign-up required for the demo)
 
-The other side is the small business or household that hires her, such as a sweet shop that needs 200 boxes
-packed before a wedding.
+- [Try as a worker](https://taraqqi-e-niswan.vercel.app/?demo=worker)
+- [Try as a business](https://taraqqi-e-niswan.vercel.app/?demo=business)
 
-## The one barrier we remove
+Use the sample accounts and role-switching bar to demonstrate the core journey:
 
-**Getting paid in full, safely, without a bank account or a middleman.**
+1. The business posts a job with an agreed wage.
+2. The worker accepts the job.
+3. The business simulates funding before work begins.
+4. The worker marks the work complete; the business approves simulated release.
+5. The worker views a demonstration collection reference and Urdu collection guidance.
 
-1. The business posts a job. Workers in that city are told on WhatsApp.
-2. A worker takes it with one tap, or by replying `accept <code>` on WhatsApp.
-3. The business pays the full wage into escrow **before** work starts. The transfer fee is paid by the
-   business, so the worker always gets her full wage.
-4. She finishes and taps "done". The business confirms and releases the money.
-5. She gets a 10-digit reference number and collects **cash against her own CNIC** at any JazzCash or
-   Easypaisa agent. The app **reads the steps aloud in Urdu**.
+Disputes are supported in the documented prototype. Demo funds and collection references are not real: do not visit an agent to redeem them.
 
-If anything goes wrong, either side can report a problem and the money stays held until our team decides.
+## Accessibility and inclusion
 
-## Designed for her conditions
+- Urdu-first, right-to-left interface, with English and draft Punjabi, Sindhi, Pashto and Balochi translations.
+- Voice input and spoken collection guidance, alongside touch and text alternatives. PIN and CNIC fields exclude microphone input.
+- Mobile number and six-digit PIN authentication; WhatsApp-based one-time PIN recovery is documented.
+- Familiar WhatsApp channel for alerts and job actions, with a lightweight no-install web experience.
+- Large targets and contrast designed toward WCAG AA. Full conformance, independent two-minute user testing and measured low-end-device/weak-network performance remain unverified.
 
-- **Urdu first**, right-to-left, with Punjabi, Sindhi, Pashto, Balochi and English. Plain words, short sentences.
-- **No password to remember**: sign in with a mobile number and a 6-digit PIN, and if she forgets it,
-  **a new PIN arrives on WhatsApp**. Email sign-in is also offered.
-- **WhatsApp as a second way in**: find jobs (`کام`), accept, mark done and check money (`پیسے`) without the app.
-- **Speak instead of type**: every text box has a microphone button. Tap it and speak in Urdu (or English);
-  the words appear in the box. Spoken numbers become digits, so "صفر تین صفر صفر…" fills in a phone number and
-  "چار ہزار" fills in Rs 4000. PIN and password boxes have no microphone, because a PIN said aloud is not secret.
-- **Voice out**: collection steps are read aloud in Urdu.
-- **Large targets, strong contrast** (text colours checked to WCAG AA), one main action per screen.
-- **Works on a cheap phone** as a light web app. No install needed.
+## Implementation status
 
-## Try it (judges)
+| Capability | Submission status |
+|---|---|
+| Worker and business roles, job posting and acceptance | Implemented; core journey shown in recorded demo |
+| Urdu/RTL interface and voice controls | Shown in demo; independent accessibility testing pending |
+| Disputes, admin dashboard, database security controls | Documented implementation |
+| WhatsApp alerts, job actions and one-time PINs | Documented OpenClaw implementation; delivery not independently re-tested |
+| Wage funding, release and cash collection | Simulated; no actual transfer |
+| CashUI | Remote work, unpushed and untested due to time constraints |
+| Direct JazzCash wallet payout and genuine agent cash-out | Planned, subject to provider approval and integration |
+| Nearby matching by area, skills and availability | Planned enhancement to documented city-based discovery |
+| Offline recovery and weak-network resilience | Planned improvements; testing pending |
+| Official WhatsApp Business API chatbot | Planned after funding |
 
-No account needed. On the home page, tap **Try as a worker** or **Try as a business**. You get your own
-private pair of sample accounts (Ayesha, a worker, and Noor Sweets, a business, in Lahore). Use the yellow
-bar at the top to **switch sides** and run a whole job:
+## Technical architecture
 
-1. As the business: **New job** → post it.
-2. Switch to the worker: the job is under **Jobs** → **Accept**.
-3. Switch to the business: **Pay into escrow**.
-4. Switch to the worker: **Work is done**.
-5. Switch to the business: **Release payment**.
-6. Switch to the worker: **Money** → see the reference number, tap **Listen in Urdu**, then
-   "The agent paid me (demo)".
+- **Frontend:** Expo / React Native, TypeScript; web deployment on Vercel.
+- **Backend:** Supabase Auth, Postgres, row-level security and Deno Edge Functions.
+- **Messaging:** OpenClaw WhatsApp Web bridge (`openclaw-bridge/`) running on a connected PC and communicating with the `whatsapp-bridge` Edge Function.
+- **Payments:** Simulated job and payment states; no connected live payment provider.
 
-The worker also starts with Rs 3,000 ready to collect. Demo accounts are walled off: they see only their own
-jobs, real users never see them, and **nothing a demo account does is ever sent on WhatsApp**.
+### Planned payment workflow for workers without bank accounts
 
-## What is real and what is simulated
+The proposed production model uses a temporary collection arrangement managed by a licensed payment partner. A buyer funds the agreed wage; authorized provider confirmation establishes funding. After work completion and release approval, the worker receives payment through her eligible JazzCash wallet or collects cash from a participating JazzCash agent, subject to identity verification, eligibility and agent availability. The buyer covers disclosed transfer fees under the proposed model.
 
-| Part | Status |
-| --- | --- |
-| Accounts, jobs, roles, the whole job flow, disputes, admin dashboard | Real (Supabase, Postgres) |
-| WhatsApp alerts, the WhatsApp bot and WhatsApp PINs | Real, sent through OpenClaw (WhatsApp Web) on our own PC, at no cost |
-| Escrow and the cash payout | **Simulated.** In production a licensed bank / EMI holds the money and the payout partner confirms collection |
+CashUI will distinguish awaiting confirmation, funded, work completed, release approved, payout pending, ready to collect, paid/collected and dispute or failure states. A buyer's screenshot or a worker's button press must never establish actual settlement. Before handling real funds, implement and test authenticated provider callbacks, atomic server-side transitions, duplicate/replay prevention, reconciliation, dispute holds, secure recovery and privacy protections. Provider arrangements are not finalized.
 
-## Respect for her data
+## Security and reported tests
 
-- The worker's **full CNIC is stored encrypted** (pgcrypto, key in Supabase Vault) in a table the API cannot reach.
-  Profiles show only the last 4 digits; only an admin can see the whole number, and every look is logged.
-  Demo accounts never store one.
-- PINs are stored only as salted hashes by Supabase Auth. WhatsApp PINs are hashed, expire in 10 minutes,
-  allow 5 tries, and their message text is blanked once sent.
-- **Row-level security** on every table: people see only their own jobs and payouts, and only the other
-  party to a job can see her name and number.
-- Every change of money or job state goes through a Postgres function that checks who is calling, so the
-  rules hold whatever the app sends.
-- No keys in the code: the app uses only Supabase's public anon key; server keys live in Supabase secrets.
-  The WhatsApp bridge key is stored only as a SHA-256 hash.
-- WhatsApp alerts are opt-in, and `stop` turns them off.
+The team's submission report documents row-level security, caller-checked database functions, verified phone binding, expiring one-time PINs, encrypted CNIC storage, restricted access, demo isolation and secret handling. See [security remediation](docs/SECURITY_REMEDIATION.md) and [REPORT.md](REPORT.md) for details and limitations.
 
-## How it is built
+| Historical team-reported check | Result |
+|---|---|
+| HTTP negative authorization | 81/81 pass |
+| SQL phone binding, PIN and demo isolation | 27/27 pass |
+| SQL CNIC storage | 14/14 pass |
+| TypeScript type check | Clean |
 
-- **App:** Expo (React Native) for web, Android and iOS, in TypeScript. Deployed on Vercel.
-- **Backend:** Supabase: Postgres with row-level security, Auth, and Edge Functions (Deno).
-  - `supabase/migrations/`: schema, job flow functions, roles, WhatsApp queue, PINs, demo mode.
-  - `supabase/functions/demo`: no-sign-up demo accounts.
-  - `supabase/functions/whatsapp-pin`: WhatsApp PIN sign-in.
-  - `supabase/functions/whatsapp-bridge`: the link to OpenClaw (incoming messages, outgoing queue).
-  - `supabase/functions/whatsapp-webhook`, `whatsapp-notify`: the same bot over Meta's Cloud API, if we ever pay for it.
-- **WhatsApp:** `openclaw-bridge/` is a small OpenClaw plugin that runs on a PC linked to a WhatsApp number.
-  It answers the bot and sends queued alerts and PINs. Setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+These 122 passing security checks are historical reported results, not new test runs. They do not establish CashUI correctness, production payment security, real WhatsApp delivery or full accessibility conformance.
 
-Job flow: `open → assigned → funded → completed → released` (or `disputed` / `cancelled`).
+## Roadmap
 
-## Run it yourself
+1. Complete, push and test CashUI; audit funding, release and payout authorization, including retries and disputes.
+2. Validate the Urdu core task with target users and improve shared-phone privacy, screen-reader support and touch alternatives.
+3. Improve nearby worker/buyer matching while keeping precise home addresses private and logistics with buyers.
+4. Preserve drafts and reconcile interrupted operations on reconnect; measure network and device requirements.
+5. After funding, establish a regulated payment-provider integration and migrate messaging to an official WhatsApp Business Platform (Cloud API) chatbot.
+6. Pilot with consenting workers and buyers; measure wage receipt, delays, completion and repeat usage.
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order.
-2. `cp .env.example .env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-3. `npm install`, then `npm run web` (browser) or `npm start` (Expo Go).
-4. Deploy the Edge Functions in `supabase/functions/`. For WhatsApp, follow `docs/WHATSAPP_SETUP.md`.
+## Acknowledgements
 
-On Vercel, `vercel.json` already sets the build (`expo export -p web`, output `dist`). Add the two
-`EXPO_PUBLIC_SUPABASE_*` environment variables.
+We acknowledge OpenClaw and its contributors for enabling the low-cost WhatsApp Web bridge used during the hackathon. The current setup depends on a connected PC and is not intended as permanent production messaging infrastructure. After securing funding, we plan to upgrade to an official WhatsApp Business API chatbot with consent, supported message templates, authenticated webhooks and delivery tracking.
 
-## Voice typing: why, and what if it goes wrong
+## Submission links
 
-- **Why:** for a woman who reads and writes slowly, typing a job title or her name is the hardest step. Speaking is not.
-- **How:** the browser's own speech recognition (Chrome, Edge, Safari). We record and store nothing; the browser
-  turns speech into text and the text goes into the box.
-- **If it mishears:** nothing is sent automatically. She sees the words, and can tap the mic to say them again or
-  correct them by typing.
-- **If it is slow, offline or not supported:** the app says so in Urdu, and typing works as always. Where the
-  browser has no speech recognition, the mic button is simply not shown.
-- **If it were removed:** she could still type. Voice makes the app usable by more people; it does not hold it up.
+- **Team:** Credimus
+- **Track:** Inclusion and Accessibility (Jugaad 2.0 is a secondary design lens, not a second selected track.)
+- **Repository:** https://github.com/tehsaad/Tarkeeia-Niswan
+- **Deployment:** https://taraqqi-e-niswan.vercel.app
+- **YouTube demo:** https://www.youtube.com/watch?v=StHn2_IFDmU&t=2s
+- **Google Drive demo:** pending; the organizers require an anyone-with-the-link viewer link in the submission document.
 
-## Limits, honestly
-
-- Payments are simulated; there is no real money in this version.
-- WhatsApp runs from one PC during the hackathon. If that PC is off, alerts and PINs wait in the queue.
-- Worker verification is done by an admin by hand.
-
-## Credits
-
-Fonts: Noto Nastaliq Urdu, Noto Naskh Arabic and Figtree (Google Fonts, OFL). Illustrations and icons are our own.
+Built by Team Credimus for Softcom '27.
