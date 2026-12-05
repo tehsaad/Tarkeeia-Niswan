@@ -3,7 +3,7 @@
 **Live:** https://tarkeeia-niswan.vercel.app · no sign-up needed: tap **Try as a worker** or **Try as a business**,
 or open https://tarkeeia-niswan.vercel.app/?demo=worker or https://tarkeeia-niswan.vercel.app/?demo=business directly.
 
-Softcom '27 Hackathon · track: **Inclusion and Accessibility**
+Softcom '27 Hackathon · Team **Credimus** · track: **Inclusion and Accessibility**
 
 ## The problem
 
