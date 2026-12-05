@@ -1,5 +1,6 @@
+import { clearCaches } from './net';
 import { supabase } from './supabase';
-import type { AdminOverview, Job, Payout, Profile, Role } from './types';
+import type { Agent, AdminOverview, Job, JobPayment, NearbyJob, Payout, PaymentConfig, PayoutMethod, Profile, Role, WorkerMatch } from './types';
 
 // Workers may have no email, so phone accounts sign in with a one-time PIN
 // sent on WhatsApp. The PIN is never a password: the `whatsapp-pin` Edge
@@ -74,7 +75,8 @@ export async function updatePassword(password: string) {
   check(await supabase.auth.updateUser({ password }));
 }
 
-export const signOut = () => supabase.auth.signOut();
+// On a shared phone, signing out also removes this person's saved screens and drafts.
+export const signOut = async () => { await clearCaches(); return supabase.auth.signOut(); };
 
 /**
  * The signed-in user from the stored session, without a network round trip.
@@ -142,26 +144,56 @@ export async function listOpenJobs(): Promise<Job[]> {
   ) as Job[];
 }
 
+const PAYOUT_COLS = 'id, job_id, amount_pkr, method, reference_code, status, simulated, created_at, ready_at, paid_at, collected_at';
 export async function listMyPayouts(): Promise<Payout[]> {
-  return check(await supabase.from('payouts').select('*').order('created_at', { ascending: false })) as Payout[];
+  return check(await supabase.from('payouts').select(PAYOUT_COLS).order('created_at', { ascending: false })) as Payout[];
+}
+
+// Payments: the buyer reports, only the backend confirms; release approval and
+// the payout are separate steps. See supabase/migrations/0016_payment_flow.sql.
+export const myJobPayments = async () => (check(await supabase.rpc('my_job_payments')) as JobPayment[]) ?? [];
+export const paymentConfig = async () => check(await supabase.rpc('payment_config')) as PaymentConfig;
+export const reportFunding = (id: string) => rpc('report_funding', { p_job: id });
+export const approveRelease = (id: string) => rpc('approve_release', { p_job: id });
+export const setPayoutMethod = (method: PayoutMethod, payout?: string) =>
+  rpc('set_payout_method', { p_method: method, p_payout: payout ?? null });
+export type SimStep = 'confirm_funding' | 'payout_ready' | 'payout_collected' | 'payout_paid';
+/** Demo accounts only: plays the bank or JazzCash. The server refuses it for real accounts. */
+export const demoSimulate = (job: string, step: SimStep) => rpc('demo_simulate', { p_job: job, p_step: step });
+export const adminConfirmFunding = (job: string) => rpc('admin_confirm_funding', { p_job: job });
+export async function jobPayment(id: string): Promise<JobPayment | null> {
+  return (await myJobPayments()).find((p) => p.job_id === id) ?? null;
+}
+export async function getJob(id: string): Promise<Job | null> {
+  return (check(await supabase.from('jobs').select('*').eq('id', id).maybeSingle()) as Job | null) ?? null;
+}
+
+// Nearby matching on city, coarse area and skills. No addresses, phone numbers or CNICs.
+export const nearbyJobs = async (city?: string | null, area?: string | null) =>
+  (check(await supabase.rpc('nearby_jobs', { p_city: city || null, p_area: area || null })) as NearbyJob[]) ?? [];
+export const findWorkers = async (city?: string | null, area?: string | null, skill?: string | null) =>
+  (check(await supabase.rpc('find_workers', { p_city: city || null, p_area: area || null, p_skill: skill || null })) as WorkerMatch[]) ?? [];
+export const listAgents = async (city: string) =>
+  (check(await supabase.from('payout_agents').select('id, name, city, area, landmark, verified, demo').ilike('city', city)) as Agent[]) ?? [];
+export async function updateMyPlace(id: string, fields: { city?: string; area?: string | null; discoverable?: boolean }) {
+  check(await supabase.from('profiles').update(fields).eq('id', id));
 }
 
 const rpc = async (fn: string, args: Record<string, unknown>) => check(await supabase.rpc(fn, args));
 
+/** Post a job. `client_key` makes a retry after a lost response return the same job. */
 export const postJob = (j: {
   title: string; description: string; category: string; city: string; wage_pkr: number; scheduled_on?: string | null;
+  area?: string | null; client_key?: string;
 }) =>
   rpc('post_job', {
     p_title: j.title, p_description: j.description, p_category: j.category, p_city: j.city, p_wage_pkr: j.wage_pkr,
-    p_scheduled_on: j.scheduled_on ?? null,
-  });
+    p_scheduled_on: j.scheduled_on ?? null, p_area: j.area || null, p_client_key: j.client_key ?? null,
+  }) as Promise<Job>;
 export const acceptJob = (id: string) => rpc('accept_job', { p_job: id });
-export const fundEscrow = (id: string) => rpc('fund_escrow', { p_job: id });
 export const markCompleted = (id: string) => rpc('mark_completed', { p_job: id });
-export const releasePayment = (id: string) => rpc('release_payment', { p_job: id });
 export const cancelJob = (id: string) => rpc('cancel_job', { p_job: id });
 export const raiseDispute = (id: string, reason: string) => rpc('raise_dispute', { p_job: id, p_reason: reason });
-export const simulateCollected = (id: string) => rpc('simulate_cash_collected', { p_payout: id });
 
 export async function setLanguage(id: string, language: string) {
   check(await supabase.from('profiles').update({ language }).eq('id', id));

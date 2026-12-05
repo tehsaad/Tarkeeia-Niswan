@@ -157,6 +157,14 @@ await test('fund_escrow twice holds once (idempotent)', async () => {
   const e = await rest('escrow_transactions', `?job_id=eq.${aOpen.id}&select=id`, { token: A.business.token });
   return (f1.status === 200 && f2.status === 200 && e.json.length === 1) || `${show(f1)} | ${show(f2)} | ${show(e)}`;
 });
+await test("buyer's report does not fund the job (awaiting confirmation)", async () => {
+  const j = await rest('jobs', `?id=eq.${aOpen.id}&select=status`, { token: A.business.token });
+  return j.json[0]?.status === 'assigned' || show(j);
+});
+await test('buyer cannot confirm funding', async () => failed(await rpc('confirm_funding', { p_job: aOpen.id, p_source: 'admin' }, A.business.token)) || 'confirmed');
+await test('buyer cannot use the payout confirmation', async () => failed(await rpc('confirm_payout', { p_payout: aOpen.id, p_to: 'paid' }, A.business.token)) || 'confirmed');
+await test('worker cannot mark work done before payment is confirmed', async () => failed(await rpc('mark_completed', { p_job: aOpen.id }, A.worker.token)) || 'completed');
+await rpc('demo_simulate', { p_job: aOpen.id, p_step: 'confirm_funding' }, A.business.token);
 await test('dispute needs a reason', async () => failed(await rpc('raise_dispute', { p_job: aOpen.id, p_reason: '  ' }, A.worker.token)) || 'accepted empty');
 await test('worker cannot release her own payment', async () => failed(await rpc('release_payment', { p_job: aOpen.id }, A.worker.token)) || 'released');
 await rpc('mark_completed', { p_job: aOpen.id }, A.worker.token);
@@ -166,18 +174,25 @@ await test('release_payment twice gives one payout (idempotent, unique)', async 
   const p = await rest('payouts', `?job_id=eq.${aOpen.id}&select=id`, { token: A.worker.token });
   return (r1.status === 200 && r2.status === 200 && r1.json.id === r2.json.id && p.json.length === 1) || `${show(r1)} | ${show(r2)}`;
 });
-await test('payout reference is 10 digits', async () => {
-  const p = await rest('payouts', `?job_id=eq.${aOpen.id}&select=reference_code`, { token: A.worker.token });
-  return /^\d{10}$/.test(p.json[0].reference_code) || show(p);
+await test('release approval is not payment: payout starts pending, no reference', async () => {
+  const p = await rest('payouts', `?job_id=eq.${aOpen.id}&select=status,reference_code`, { token: A.worker.token });
+  return (p.json[0]?.status === 'pending' && p.json[0]?.reference_code === null) || show(p);
 });
-await test('cannot dispute a released job', async () => failed(await rpc('raise_dispute', { p_job: aOpen.id, p_reason: 'late change' }, A.business.token)) || 'disputed');
+await rpc('demo_simulate', { p_job: aOpen.id, p_step: 'payout_ready' }, A.worker.token);
+await test('payout reference is 10 digits once ready', async () => {
+  const p = await rest('payouts', `?job_id=eq.${aOpen.id}&select=reference_code`, { token: A.worker.token });
+  return /^\d{10}$/.test(p.json[0]?.reference_code) || show(p);
+});
+await rpc('demo_simulate', { p_job: aOpen.id, p_step: 'payout_collected' }, A.worker.token);
+await test('cannot dispute once the payout is collected', async () => failed(await rpc('raise_dispute', { p_job: aOpen.id, p_reason: 'late change' }, A.business.token)) || 'disputed');
 const second = (await jobsOf(A.business)).find((j) => j.status === 'open');
 await rpc('accept_job', { p_job: second.id }, A.worker.token);
-await rpc('fund_escrow', { p_job: second.id }, A.business.token);
-await test('only one open dispute per job', async () => {
+await rpc('report_funding', { p_job: second.id }, A.business.token);
+await rpc('demo_simulate', { p_job: second.id, p_step: 'confirm_funding' }, A.business.token);
+await test('only one open dispute per job (a repeat returns the same one)', async () => {
   const d1 = await rpc('raise_dispute', { p_job: second.id, p_reason: 'did not come' }, A.business.token);
   const d2 = await rpc('raise_dispute', { p_job: second.id, p_reason: 'again' }, A.worker.token);
-  return (d1.status === 200 && failed(d2)) || `${show(d1)} | ${show(d2)}`;
+  return (d1.status === 200 && (failed(d2) || d2.json.id === d1.json.id)) || `${show(d1)} | ${show(d2)}`;
 });
 await test('demo worker can mark own payout collected (positive control)', async () => {
   const p = (await rest('payouts', '?select=id,status&status=eq.ready', { token: A.worker.token })).json[0];

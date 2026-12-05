@@ -100,7 +100,7 @@ export function Field({ label, ltr, noVoice, ...props }: TextInputProps & { labe
       }}>
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor="#9A6A48"
+          placeholderTextColor="#85502E"
           style={{
             flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 16, fontSize: 17, color: colors.ink,
             fontFamily: latin ? fonts.latin : fonts.naskh,
@@ -130,13 +130,47 @@ export function Card({ children, tone = 'white', style }: { children: ReactNode;
   return <View style={[{ backgroundColor: bg, borderRadius: 18, padding: 16, gap: 8 }, style]}>{children}</View>;
 }
 
-export function Pill({ status }: { status: string }) {
+export function Pill({ status, labels = STATUS_LABELS }: { status: string; labels?: Record<string, [string, string]> }) {
   const { t } = useLang();
   const [bg, fg] = statusTone[status] ?? [colors.neutralTint, colors.ink];
-  const [ur, en] = STATUS_LABELS[status] ?? [status, status];
+  const [ur, en] = labels[status] ?? [status, status];
   return (
-    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 2, alignSelf: 'flex-start' }}>
-      <Txt size={13} color={fg}>{t(ur, en)}</Txt>
+    <View accessible accessibilityLabel={t(ur, en)} style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Txt size={14} color={fg}>{t(ur, en)}</Txt>
+    </View>
+  );
+}
+
+/** A status message that screen readers announce when it changes. */
+export function Live({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' | 'ok' }) {
+  const color = tone === 'warn' ? colors.dangerInk : tone === 'ok' ? colors.primaryDark : colors.ink;
+  const bg = tone === 'warn' ? colors.dangerTint : tone === 'ok' ? colors.tint : colors.moneyTint;
+  return (
+    <View accessibilityLiveRegion="polite" accessibilityRole={tone === 'warn' ? 'alert' : undefined}
+      style={{ backgroundColor: bg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+      <Txt size={15} color={color}>{children}</Txt>
+    </View>
+  );
+}
+
+/**
+ * An important action, confirmed in two steps. The first tap says back exactly
+ * what will happen; nothing is sent until "Yes". Works by touch, keyboard and
+ * screen reader, and never depends on voice.
+ */
+export function ConfirmAction({ title, question, yes, onConfirm, variant = 'primary', busy, small = true }: {
+  title: string; question: string; yes?: string; onConfirm: () => void; variant?: BtnVariant; busy?: boolean; small?: boolean;
+}) {
+  const { t } = useLang();
+  const [asking, setAsking] = useState(false);
+  if (!asking || busy) return <Button small={small} variant={variant} title={title} busy={busy} onPress={() => setAsking(true)} />;
+  return (
+    <View accessibilityLiveRegion="polite" style={{ gap: 8, borderWidth: 2, borderColor: colors.money, borderRadius: 14, padding: 12, backgroundColor: colors.moneyTint, flexBasis: '100%' }}>
+      <Txt bold>{question}</Txt>
+      <Row gap={8} wrap>
+        <Button small variant={variant === 'danger' ? 'danger' : 'primary'} title={yes ?? t('ہاں، یہی کریں', 'Yes, do it')} onPress={() => { setAsking(false); onConfirm(); }} />
+        <Button small variant="outline" title={t('نہیں، واپس', 'No, go back')} onPress={() => setAsking(false)} />
+      </Row>
     </View>
   );
 }
@@ -152,7 +186,7 @@ export function Chips({ options, value, onChange, multi, dark }: {
           <Pressable key={o.key} accessibilityRole="button" accessibilityState={{ selected: on }}
             onPress={() => onChange(multi ? (on ? value.filter((x) => x !== o.key) : [...value, o.key]) : [o.key])}
             style={{
-              minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
+              minHeight: 44, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
               borderWidth: 1.5,
               borderColor: on ? (dark ? colors.money : colors.primary) : dark ? '#8A4A24' : colors.line,
               backgroundColor: on ? (dark ? colors.money : colors.primary) : dark ? 'transparent' : colors.card,
@@ -190,7 +224,7 @@ export function LangPicker({ dark }: { dark?: boolean }) {
 }
 
 export const ErrorText = ({ msg }: { msg: string | null }) =>
-  msg ? <Txt color={colors.danger} size={15}>{msg}</Txt> : null;
+  msg ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive"><Txt color={colors.danger} size={15}>{msg}</Txt></View> : null;
 
 export function Stat({ label, value, note, tone = 'white' }: { label: string; value: string; note?: string; tone?: 'white' | 'dark' }) {
   const dark = tone === 'dark';

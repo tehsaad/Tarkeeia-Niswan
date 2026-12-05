@@ -72,13 +72,38 @@ export const CATEGORY_LABELS: Record<string, [string, string]> = {
 export const STATUS_LABELS: Record<string, [string, string]> = {
   open: ['کھلا', 'Open'],
   assigned: ['رقم جمع کرانی ہے', 'Awaiting payment'],
-  funded: ['فرضی ایسکرو', 'In escrow (simulated)'],
+  funded: ['رقم کی تصدیق ہو گئی', 'Payment confirmed'],
   completed: ['کام مکمل', 'Work done'],
-  released: ['رقم جاری', 'Paid'],
-  disputed: ['تنازع', 'Dispute'],
+  // Release approved is not "Paid": the payout has its own status.
+  released: ['ادائیگی منظور', 'Release approved'],
+  disputed: ['شکایت، رقم روکی گئی', 'Dispute: money paused'],
   cancelled: ['منسوخ', 'Cancelled'],
-  ready: ['فرضی · تیار', 'Simulated · ready'],
-  collected: ['وصول', 'Collected'],
+};
+
+/** Funding of a job (escrow_transactions.status). */
+export const FUNDING_LABELS: Record<string, [string, string]> = {
+  none: ['ابھی رقم جمع نہیں ہوئی', 'Not paid in yet'],
+  reported: ['تصدیق کا انتظار', 'Awaiting confirmation'],
+  held: ['رقم کی تصدیق ہو گئی', 'Payment confirmed'],
+  released: ['ادائیگی منظور', 'Release approved'],
+  disputed: ['شکایت، رقم روکی گئی', 'Paused by a dispute'],
+  refunded: ['گاہک کو واپس', 'Refunded to the customer'],
+  void: ['منسوخ', 'Cancelled'],
+};
+
+/** Payout to the worker (payouts.status). "Paid" and "Collected" only after confirmation. */
+export const PAYOUT_LABELS: Record<string, [string, string]> = {
+  pending: ['منظور، ابھی بھیجی نہیں گئی', 'Approved, not sent yet'],
+  ready: ['وصولی کے لیے تیار', 'Ready to collect'],
+  collected: ['وصول ہو گئی', 'Collected'],
+  paid: ['والٹ میں ادا ہو گئی', 'Paid to wallet'],
+  on_hold: ['شکایت کی وجہ سے روکی گئی', 'On hold (dispute)'],
+  cancelled: ['منسوخ', 'Cancelled'],
+};
+
+export const METHOD_LABELS: Record<string, [string, string]> = {
+  mobile_wallet: ['جاز کیش والٹ', 'JazzCash wallet'],
+  cnic_cash: ['جاز کیش دکان پر نقد', 'Cash at a JazzCash shop'],
 };
 
 /**
