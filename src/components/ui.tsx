@@ -46,10 +46,10 @@ export function Row({ children, gap = 8, style, wrap }: { children: ReactNode; g
 type BtnVariant = 'primary' | 'outline' | 'money' | 'dark' | 'danger' | 'quiet';
 const BTN: Record<BtnVariant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.primary, fg: '#fff' },
-  outline: { bg: '#fff', fg: colors.primary, border: colors.primary },
+  outline: { bg: colors.card, fg: colors.primary, border: colors.primary },
   money: { bg: colors.money, fg: colors.ink },
   dark: { bg: colors.ink, fg: '#fff' },
-  danger: { bg: '#fff', fg: colors.dangerInk, border: colors.line },
+  danger: { bg: colors.card, fg: colors.dangerInk, border: colors.line },
   quiet: { bg: 'transparent', fg: colors.primary },
 };
 
@@ -90,9 +90,9 @@ export function Field({ label, ltr, ...props }: TextInputProps & { label: string
       <Txt variant="label">{label}</Txt>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#7C8E92"
+        placeholderTextColor="#9A6A48"
         style={{
-          minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff',
+          minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card,
           paddingHorizontal: 16, fontSize: 17, color: colors.ink,
           fontFamily: latin ? fonts.latin : fonts.naskh,
           textAlign: rtl ? 'right' : 'left', writingDirection: latin ? 'ltr' : 'rtl',
@@ -104,7 +104,7 @@ export function Field({ label, ltr, ...props }: TextInputProps & { label: string
 }
 
 export function Card({ children, tone = 'white', style }: { children: ReactNode; tone?: 'white' | 'tint' | 'dark' | 'primary'; style?: StyleProp<ViewStyle> }) {
-  const bg = { white: '#fff', tint: colors.tint, dark: colors.ink, primary: colors.primary }[tone];
+  const bg = { white: colors.card, tint: colors.tint, dark: colors.ink, primary: colors.primary }[tone];
   return <View style={[{ backgroundColor: bg, borderRadius: 18, padding: 16, gap: 8 }, style]}>{children}</View>;
 }
 
@@ -132,8 +132,8 @@ export function Chips({ options, value, onChange, multi, dark }: {
             style={{
               minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
               borderWidth: 1.5,
-              borderColor: on ? (dark ? colors.money : colors.primary) : dark ? '#6FB3AC' : colors.line,
-              backgroundColor: on ? (dark ? colors.money : colors.primary) : dark ? 'transparent' : '#fff',
+              borderColor: on ? (dark ? colors.money : colors.primary) : dark ? '#8A4A24' : colors.line,
+              backgroundColor: on ? (dark ? colors.money : colors.primary) : dark ? 'transparent' : colors.card,
             }}>
             <Txt size={15} color={on ? (dark ? colors.ink : '#fff') : dark ? '#fff' : colors.ink}>{o.label}</Txt>
           </Pressable>
@@ -148,7 +148,7 @@ export function Segmented({ options, value, onChange }: { options: { key: string
     <View style={{ flexDirection: 'row', backgroundColor: colors.neutralTint, borderRadius: 14, padding: 4 }}>
       {options.map((o) => (
         <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: o.key === value }} onPress={() => onChange(o.key)}
-          style={{ flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: o.key === value ? '#fff' : 'transparent' }}>
+          style={{ flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: o.key === value ? colors.card : 'transparent' }}>
           <Txt bold size={16} center>{o.label}</Txt>
         </Pressable>
       ))}

@@ -26,7 +26,7 @@ export default function About({ onBack }: { onBack: () => void }) {
         </View>
         <HijabMark size={220} fill={colors.tint} strokeWidth={2.5} folds />
       </View>
-      <View style={{ backgroundColor: '#fff' }}>
+      <View style={{ backgroundColor: colors.card }}>
         <View style={[wrap, { paddingVertical: 40, flexDirection: wide ? 'row' : 'column', gap: 32 }]}>
           {promises.map(([h, b]) => (
             <View key={h} style={{ flex: 1, gap: 8 }}>

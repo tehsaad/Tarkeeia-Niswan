@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { Bunting } from '../components/bunting';
+import { TryDemo } from '../components/Demo';
 import { Enter } from '../components/motion';
 import { HijabMark, Icon } from '../components/icons';
 import { BackHeader } from '../components/shell';
@@ -86,18 +88,19 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-      <View style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingTop: 24, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, gap: 8 }}>
+      <View style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingTop: 24, gap: 8 }}>
         {onBack ? <BackHeader title="" onBack={onBack} dark /> : null}
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View style={{ flex: 1, paddingBottom: 24, gap: 2 }}>
-            <Row gap={6}><Icon name="globe" size={18} color="#CFE6E2" /><Txt size={14} color="#CFE6E2">{t('زبان', 'Language')}</Txt></Row>
+            <Row gap={6}><Icon name="globe" size={18} color="#FFF6E6" /><Txt size={14} color="#FFF6E6">{t('زبان', 'Language')}</Txt></Row>
             <LangPicker dark />
             <Txt variant="display" size={34} color="#fff" style={{ marginTop: 8 }}>{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt>
-            <Txt color="#CFE6E2">{t('محنت آپ کی، پوری اجرت آپ کی', 'Your work, your full wage')}</Txt>
+            <Txt color="#FFF6E6">{t('محنت آپ کی، پوری اجرت آپ کی', 'Your work, your full wage')}</Txt>
           </View>
           <HijabMark size={130} stroke={colors.money} faceFill={colors.primary} folds />
         </Row>
       </View>
+      <Bunting />
 
       <View style={{ paddingHorizontal: 24, paddingTop: 24 }}>
         <Segmented
@@ -138,6 +141,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
           ? <Button title={t('داخل ہوں', 'Sign in')} onPress={() => run('in')} busy={busy === 'in'} disabled={busy !== null && busy !== 'in'} />
           : <Button title={t('اکاؤنٹ بنائیں', 'Create account')} onPress={() => run('up')} busy={busy === 'up'} disabled={busy !== null && busy !== 'up'} />}
         {mode === 'email' && page === 'in' ? <Button title={t('پاس ورڈ بھول گئے؟', 'Forgot password?')} variant="quiet" onPress={() => run('reset')} busy={busy === 'reset'} /> : null}
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 16 }}><TryDemo /></View>
         <Txt variant="small" center>{t('آپ کی رقم صرف آپ کے شناختی کارڈ پر ملتی ہے۔ ہم پورا شناختی کارڈ نمبر محفوظ نہیں کرتے۔', 'Your pay is collected only with your own CNIC. We never store your full CNIC number.')}</Txt>
       </Enter>
     </ScrollView>

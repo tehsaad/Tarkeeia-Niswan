@@ -46,6 +46,18 @@ export async function signInWithWhatsAppPin(phone: string, pin: string) {
   await signIn(phone, pin);
 }
 
+// Try-it-now demo, no sign-up (the `demo` Edge Function). Each visitor gets a
+// fresh, private pair: a worker and a business, and can switch between them.
+export type DemoSide = 'worker' | 'business';
+async function demoCall(body: Record<string, string>) {
+  const { data, error } = await supabase.functions.invoke('demo', { body });
+  if (error || !data?.ok) throw new Error(data?.reason === 'busy' ? 'DEMO_BUSY' : 'DEMO_FAILED');
+  check(await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
+}
+export const startDemo = (side: DemoSide) => demoCall({ action: 'start', side });
+export const switchDemoSide = () => demoCall({ action: 'switch' });
+export const isDemoEmail = (email?: string | null) => !!email?.endsWith('@demo.tarkeeia.app');
+
 // Email + password, for people who have an email address.
 const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 

@@ -28,7 +28,7 @@ export function TabBar<K extends string>({ tabs, active, onTab }: { tabs: Tab<K>
   const { t } = useLang();
   return (
     <View accessibilityRole="tablist" accessibilityLabel={t('مرکزی', 'Main')}
-      style={{ flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 6, paddingBottom: 14 }}>
+      style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 6, paddingBottom: 14 }}>
       {tabs.map((tb) => {
         const on = tb.key === active;
         return (
@@ -48,7 +48,7 @@ export function BackHeader({ title, onBack, dark }: { title: string; onBack: () 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('واپس', 'Back')} onPress={onBack}
-        style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: dark ? '#3A5058' : colors.line, alignItems: 'center', justifyContent: 'center', transform: [{ scaleX: rtl ? 1 : -1 }] }}>
+        style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: dark ? '#6B3A1E' : colors.line, alignItems: 'center', justifyContent: 'center', transform: [{ scaleX: rtl ? 1 : -1 }] }}>
         <Icon name="back" color={dark ? '#fff' : colors.ink} />
       </Pressable>
       <Txt variant="title" color={dark ? '#fff' : colors.ink}>{title}</Txt>

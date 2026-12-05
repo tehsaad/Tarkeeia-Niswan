@@ -1,24 +1,27 @@
-// "Peacock and marigold": see the design canvas's Design system board.
+// "Mela": the orange, marigold yellow and cream of Pakistani truck art and
+// festival bunting. Orange is for actions, yellow is for money, cream is the ground.
+// Text pairs are checked for contrast: white on primary 4.6:1, ink on money 10.9:1.
 export const colors = {
-  bg: '#F4F7F6',        // ground
-  card: '#FFFFFF',      // surface
-  ink: '#13232B',
-  muted: '#4A5D63',
-  soft: '#2F4A4F',
-  line: '#C9D6D3',
-  hair: '#E3EAE8',
-  primary: '#0B6E69',   // peacock
-  primaryDark: '#08504C',
+  bg: '#FFF3D6',        // cream ground
+  card: '#FFFBF0',      // warm paper surface
+  ink: '#2A1305',       // deep henna brown: text and dark surfaces
+  muted: '#6B3A1E',
+  soft: '#5A2E14',
+  line: '#EBC48F',
+  hair: '#F6DFB6',
+  primary: '#CC4A00',   // vivid burnt orange
+  primaryDark: '#9C3600',
   primaryInk: '#FFFFFF',
-  tint: '#DCEEEA',
-  money: '#E9A23B',     // marigold: money only
-  moneyTint: '#FBEBD0',
+  bright: '#FF7A1A',    // festival orange, large shapes and dark text only
+  tint: '#FFE0BF',
+  money: '#FFC21A',     // marigold yellow: money only
+  moneyTint: '#FFF0B3',
   moneyInk: '#7A4A06',
   danger: '#B42339',
-  dangerTint: '#F7DDE1',
+  dangerTint: '#F9DCDC',
   dangerInk: '#8E1B2D',
-  neutralTint: '#E6ECEB',
-  onDark: '#BFD0CD',
+  neutralTint: '#F6E6C8',
+  onDark: '#F5C9A6',
 };
 
 export const fonts = {

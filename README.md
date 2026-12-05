@@ -1,53 +1,119 @@
 # Tarkeeia Niswan · ترقیِ نسواں
 
-A job marketplace for women workers in Pakistan. Customers pay digitally into escrow; the worker
-collects **cash against her own CNIC** at a JazzCash / Easypaisa agent, with no bank account,
-wallet or smartphone needed.
+**Live:** https://tarkeeia-niswan.vercel.app · no sign-up needed: tap **Try as a worker** or **Try as a business**,
+or open https://tarkeeia-niswan.vercel.app/?demo=worker or https://tarkeeia-niswan.vercel.app/?demo=business directly.
 
-MVP: Expo (React Native) app that runs on Android, iOS and the web, with a Supabase backend.
+Softcom '27 Hackathon · track: **Inclusion and Accessibility**
 
-## Job flow
+## The problem
 
-`open → assigned → funded → completed → released` (or `disputed` / `cancelled`)
+Across Pakistan, millions of women earn from home or by the day: stitching, cooking, cleaning, packing,
+embroidery. Most of them find work through a middleman (*thekedar*) who keeps part of the wage, pays late,
+or does not pay at all. Many have no bank account, and many read slowly or not at all. Apps for jobs and
+payments assume a bank account, fluent English and a password. These women are left out, and they bear
+the risk of every job.
 
-1. Customer posts a job. 2. A worker accepts. 3. Customer pays into escrow (**simulated**; the fee is paid by
-the customer). 4. Worker marks the work done. 5. Customer releases payment → a payout with a 10-digit reference
-is created. 6. Worker collects cash at an agent (CNIC + fingerprint). The app reads the instructions aloud in Urdu.
+## Who it is for
 
-All state changes run through Postgres functions in `supabase/migrations/0001_init.sql`, with row-level security,
-so the rules hold whatever the client sends.
+**Shazia, 34, a home-based tailor in Lahore.** She speaks Urdu and Punjabi, reads Urdu slowly, shares one
+basic Android phone with her family, uses WhatsApp every day, and has no bank account. She wants to take
+work directly from local shops and homes, and to be sure she will be paid in full.
 
-> **Simulation:** escrow and payout are simulated. In production a licensed bank / EMI must hold funds,
-> and the payout partner's webhook confirms collection.
+The other side is the small business or household that hires her, such as a sweet shop that needs 200 boxes
+packed before a wedding.
 
-## Setup
+## The one barrier we remove
 
-1. **Supabase**: create a project, open SQL Editor, run `supabase/migrations/0001_init.sql`, then `0002_whatsapp.sql`.
-   Then Authentication → Sign In / Providers → Email: turn **off** "Confirm email"
-   (sign-in is phone number + 6-digit PIN, mapped to a synthetic email; no SMS provider needed for the MVP).
-2. `cp .env.example .env` and fill in the URL and anon key (Project Settings → API).
-3. `npm install` then `npm run web` (browser) or `npm start` (scan with Expo Go).
+**Getting paid in full, safely, without a bank account or a middleman.**
 
-## Deploy the web app on Vercel
+1. The business posts a job. Workers in that city are told on WhatsApp.
+2. A worker takes it with one tap, or by replying `accept <code>` on WhatsApp.
+3. The business pays the full wage into escrow **before** work starts. The transfer fee is paid by the
+   business, so the worker always gets her full wage.
+4. She finishes and taps "done". The business confirms and releases the money.
+5. She gets a 10-digit reference number and collects **cash against her own CNIC** at any JazzCash or
+   Easypaisa agent. The app **reads the steps aloud in Urdu**.
 
-Import the GitHub repo in Vercel. `vercel.json` already sets the build (`expo export -p web`, output `dist`).
-Add the two `EXPO_PUBLIC_SUPABASE_*` environment variables in the Vercel project settings, then deploy.
+If anything goes wrong, either side can report a problem and the money stays held until our team decides.
 
-## Android APK
+## Designed for her conditions
 
-```bash
-npx eas-cli@latest build -p android --profile preview
-```
+- **Urdu first**, right-to-left, with Punjabi, Sindhi, Pashto, Balochi and English. Plain words, short sentences.
+- **No password to remember**: sign in with a mobile number and a 6-digit PIN, and if she forgets it,
+  **a new PIN arrives on WhatsApp**. Email sign-in is also offered.
+- **WhatsApp as a second way in**: find jobs (`کام`), accept, mark done and check money (`پیسے`) without the app.
+- **Voice**: collection steps are read aloud in Urdu.
+- **Large targets, strong contrast** (text colours checked to WCAG AA), one main action per screen.
+- **Works on a cheap phone** as a light web app. No install needed.
 
-## WhatsApp
+## Try it (judges)
 
-Job alerts and a WhatsApp bot for workers (`jobs`, `accept <code>`, `done <code>`, `paisa`).
-Setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+No account needed. On the home page, tap **Try as a worker** or **Try as a business**. You get your own
+private pair of sample accounts (Ayesha, a worker, and Noor Sweets, a business, in Lahore). Use the yellow
+bar at the top to **switch sides** and run a whole job:
 
-## Roadmap
+1. As the business: **New job** → post it.
+2. Switch to the worker: the job is under **Jobs** → **Accept**.
+3. Switch to the business: **Pay into escrow**.
+4. Switch to the worker: **Work is done**.
+5. Switch to the business: **Release payment**.
+6. Switch to the worker: **Money** → see the reference number, tap **Listen in Urdu**, then
+   "The agent paid me (demo)".
 
-- WhatsApp: OTP login, Urdu voice notes, interactive buttons
-- SMS / WhatsApp OTP instead of PIN
-- Real payment partner (escrow) and CNIC payout integration
-- Ratings, dispute resolution console, more languages (Punjabi, Sindhi, Pashto)
-- UI/UX polish pass
+The worker also starts with Rs 3,000 ready to collect. Demo accounts are walled off: they see only their own
+jobs, real users never see them, and **nothing a demo account does is ever sent on WhatsApp**.
+
+## What is real and what is simulated
+
+| Part | Status |
+| --- | --- |
+| Accounts, jobs, roles, the whole job flow, disputes, admin dashboard | Real (Supabase, Postgres) |
+| WhatsApp alerts, the WhatsApp bot and WhatsApp PINs | Real, sent through OpenClaw (WhatsApp Web) on our own PC, at no cost |
+| Escrow and the cash payout | **Simulated.** In production a licensed bank / EMI holds the money and the payout partner confirms collection |
+
+## Respect for her data
+
+- Only the **last 4 digits** of the CNIC are kept. The full number stays with the licensed payout partner.
+- PINs are stored only as salted hashes by Supabase Auth. WhatsApp PINs are hashed, expire in 10 minutes,
+  allow 5 tries, and their message text is blanked once sent.
+- **Row-level security** on every table: people see only their own jobs and payouts, and only the other
+  party to a job can see her name and number.
+- Every change of money or job state goes through a Postgres function that checks who is calling, so the
+  rules hold whatever the app sends.
+- No keys in the code: the app uses only Supabase's public anon key; server keys live in Supabase secrets.
+  The WhatsApp bridge key is stored only as a SHA-256 hash.
+- WhatsApp alerts are opt-in, and `stop` turns them off.
+
+## How it is built
+
+- **App:** Expo (React Native) for web, Android and iOS, in TypeScript. Deployed on Vercel.
+- **Backend:** Supabase: Postgres with row-level security, Auth, and Edge Functions (Deno).
+  - `supabase/migrations/`: schema, job flow functions, roles, WhatsApp queue, PINs, demo mode.
+  - `supabase/functions/demo`: no-sign-up demo accounts.
+  - `supabase/functions/whatsapp-pin`: WhatsApp PIN sign-in.
+  - `supabase/functions/whatsapp-bridge`: the link to OpenClaw (incoming messages, outgoing queue).
+  - `supabase/functions/whatsapp-webhook`, `whatsapp-notify`: the same bot over Meta's Cloud API, if we ever pay for it.
+- **WhatsApp:** `openclaw-bridge/` is a small OpenClaw plugin that runs on a PC linked to a WhatsApp number.
+  It answers the bot and sends queued alerts and PINs. Setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
+
+Job flow: `open → assigned → funded → completed → released` (or `disputed` / `cancelled`).
+
+## Run it yourself
+
+1. Create a Supabase project and run the files in `supabase/migrations/` in order.
+2. `cp .env.example .env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+3. `npm install`, then `npm run web` (browser) or `npm start` (Expo Go).
+4. Deploy the Edge Functions in `supabase/functions/`. For WhatsApp, follow `docs/WHATSAPP_SETUP.md`.
+
+On Vercel, `vercel.json` already sets the build (`expo export -p web`, output `dist`). Add the two
+`EXPO_PUBLIC_SUPABASE_*` environment variables.
+
+## Limits, honestly
+
+- Payments are simulated; there is no real money in this version.
+- WhatsApp runs from one PC during the hackathon. If that PC is off, alerts and PINs wait in the queue.
+- Worker verification is done by an admin by hand.
+
+## Credits
+
+Fonts: Noto Nastaliq Urdu, Noto Naskh Arabic and Figtree (Google Fonts, OFL). Illustrations and icons are our own.

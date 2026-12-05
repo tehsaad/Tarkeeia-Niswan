@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, SafeAreaView, View } from 'react-native';
 import { Txt } from './src/components/ui';
 import { LangProvider, useLang } from './src/i18n';
-import { getMyProfile } from './src/lib/api';
+import { DemoBar } from './src/components/Demo';
+import { getMyProfile, isDemoEmail, startDemo } from './src/lib/api';
 import { isConfigured, supabase } from './src/lib/supabase';
 import type { Profile } from './src/lib/types';
 import About from './src/screens/About';
@@ -45,6 +46,15 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   useEffect(() => {
     if (!isConfigured) { setReady(true); return; }
     supabase.auth.getSession().then(async ({ data }) => {
+      // A link such as ?demo=worker or ?demo=business opens a demo straight away.
+      const want = Platform.OS === 'web' ? new URLSearchParams(window.location.search).get('demo') : null;
+      if (want === 'worker' || want === 'business') {
+        window.history.replaceState(null, '', window.location.pathname);
+        const s = data.session;
+        if (!s || !isDemoEmail(s.user.email) || !s.user.email?.includes(`-${want}@`)) {
+          try { await startDemo(want); setReady(true); return; } catch { /* fall back to the home page */ }
+        }
+      }
       setSession(data.session);
       if (data.session) await loadProfile();
       setReady(true);
@@ -71,13 +81,15 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
     else body = <AuthScreen onBack={Platform.OS === 'web' ? () => setScreen('landing') : undefined} />;
   } else if (recovering) body = <NewPassword onDone={() => setRecovering(false)} />;
   else if (!profile) body = <ProfileSetup onDone={loadProfile} />;
-  else if (profile.role === 'admin') body = <AdminApp profile={profile} />;
-  else if (profile.role === 'worker') body = <WorkerApp profile={profile} />;
-  else if (profile.account_type === 'business') body = <BusinessApp profile={profile} />;
-  else body = <CustomerApp profile={profile} />;
+  else if (profile.role === 'admin') body = <AdminApp key={profile.id} profile={profile} />;
+  else if (profile.role === 'worker') body = <WorkerApp key={profile.id} profile={profile} />;
+  else if (profile.account_type === 'business') body = <BusinessApp key={profile.id} profile={profile} />;
+  else body = <CustomerApp key={profile.id} profile={profile} />;
+  const demo = !!session && !!profile && isDemoEmail(session.user.email);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+      {demo && profile ? <DemoBar profile={profile} /> : null}
       {body}
       <StatusBar style="dark" />
     </SafeAreaView>
