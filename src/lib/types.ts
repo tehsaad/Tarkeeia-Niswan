@@ -5,7 +5,8 @@ export interface Profile {
   id: string;
   role: Role;
   full_name: string;
-  phone: string;
+  phone: string | null;
+  phone_verified: boolean;
   city: string | null;
   skills: string[];
   cnic_last4: string | null;

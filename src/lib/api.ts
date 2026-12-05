@@ -1,17 +1,15 @@
 import { supabase } from './supabase';
 import type { AdminOverview, Job, Payout, Profile, Role } from './types';
 
-// Workers may have no email, so the default sign-in is phone number + 6-digit PIN
-// (email + password is also offered).
-// The phone is mapped to a synthetic email; no SMS provider is needed for the MVP.
-// (Later: WhatsApp / SMS OTP.)
+// Workers may have no email, so phone accounts sign in with a one-time PIN
+// sent on WhatsApp. The PIN is never a password: the `whatsapp-pin` Edge
+// Function checks it once and returns a session. Email + password is also offered.
 export function normalizePhone(raw: string): string {
   const digits = raw.replace(/\D/g, '');
   if (digits.startsWith('92')) return digits;
   if (digits.startsWith('0')) return '92' + digits.slice(1);
   return '92' + digits;
 }
-const phoneEmail = (phone: string) => `${normalizePhone(phone)}@phone.tarkeeia.app`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check<R extends { data: any; error: { message: string } | null }>(res: R): NonNullable<R['data']> {
@@ -19,31 +17,17 @@ function check<R extends { data: any; error: { message: string } | null }>(res: 
   return res.data;
 }
 
-export async function signIn(phone: string, pin: string) {
-  check(await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password: pin }));
-}
-
-export async function signUp(phone: string, pin: string) {
-  const data = check(await supabase.auth.signUp({ email: phoneEmail(phone), password: pin }));
-  if (!data.session) {
-    throw new Error('Account created but not signed in. Turn off "Confirm email" in Supabase Auth settings.');
-  }
-}
-
-// A PIN sent on WhatsApp (through the OpenClaw bridge). The `whatsapp-pin`
-// Edge Function checks it, then sets it as the account's password (creating the
-// account if this number is new), so the normal phone + PIN sign-in follows.
-export type PinSendResult = { ok: boolean; reason?: 'phone' | 'wait' | 'limit' };
+export type PinSendResult = { ok: boolean; reason?: 'phone' | 'wait' | 'limit' | 'error' };
 export async function sendWhatsAppPin(phone: string): Promise<PinSendResult> {
   const { data, error } = await supabase.functions.invoke('whatsapp-pin', { body: { action: 'send', phone: normalizePhone(phone) } });
-  if (error) throw new Error(error.message);
+  if (error && !data) throw new Error(error.message);
   return data as PinSendResult;
 }
+/** Signs in (or creates the account for a new number) with a WhatsApp PIN, once. */
 export async function signInWithWhatsAppPin(phone: string, pin: string) {
-  const { data, error } = await supabase.functions.invoke('whatsapp-pin', { body: { action: 'verify', phone: normalizePhone(phone), pin } });
-  if (error) throw new Error(error.message);
-  if (!data?.ok) throw new Error('WRONG_PIN');
-  await signIn(phone, pin);
+  const { data } = await supabase.functions.invoke('whatsapp-pin', { body: { action: 'verify', phone: normalizePhone(phone), pin } });
+  if (!data?.ok) throw new Error(data?.reason === 'pin' || !data ? 'WRONG_PIN' : 'PIN_FAILED');
+  check(await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
 }
 
 // Try-it-now demo, no sign-up (the `demo` Edge Function). Each visitor gets a
@@ -67,7 +51,7 @@ export async function signInEmail(email: string, password: string) {
 
 export async function signUpEmail(email: string, password: string) {
   if (!isEmail(email)) throw new Error('Enter a valid email address');
-  if (email.trim().toLowerCase().endsWith('@phone.tarkeeia.app')) throw new Error('Use "Mobile + PIN" for a phone account');
+  if (/@(phone|demo)\.tarkeeia\.app$/.test(email.trim().toLowerCase())) throw new Error('Use "Mobile + PIN" for a phone account');
   const data = check(await supabase.auth.signUp({ email: email.trim().toLowerCase(), password }));
   if (!data.session) throw new Error('Account created. Check your email to confirm it, then sign in.');
 }
@@ -85,19 +69,30 @@ export async function updatePassword(password: string) {
 
 export const signOut = () => supabase.auth.signOut();
 
+/** The WhatsApp-verified number of the signed-in phone account, or null (email accounts). */
+export async function verifiedPhone(): Promise<string | null> {
+  const { data } = await supabase.auth.getUser();
+  const m = data.user?.email?.match(/^(923\d{9})@phone\.tarkeeia\.app$/);
+  return m ? m[1] : null;
+}
+export const formatPhone = (p: string) => '0' + p.slice(2, 5) + ' ' + p.slice(5);
+
 export async function getMyProfile(): Promise<Profile | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
-  return check(await supabase.from('profiles').select('*').eq('id', u.user.id).maybeSingle()) as Profile | null;
+  // Own phone, CNIC digits and WhatsApp setting are readable only through my_profile().
+  const rows = check(await supabase.rpc('my_profile')) as Profile[];
+  return rows[0] ?? null;
 }
 
 export async function createProfile(p: {
-  role: Role; full_name: string; phone: string; city: string; skills: string[]; cnic_last4: string | null;
+  role: Role; full_name: string; city: string; skills: string[]; cnic_last4: string | null;
   whatsapp_opt_in: boolean; language: string; account_type: 'individual' | 'business'; business_name: string | null;
 }) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error('Not signed in');
-  check(await supabase.from('profiles').insert({ id: u.user.id, ...p, phone: normalizePhone(p.phone) }));
+  // The phone number is set by the server from the WhatsApp-verified sign-in.
+  check(await supabase.from('profiles').insert({ id: u.user.id, ...p }));
 }
 
 export async function setWhatsAppOptIn(id: string, on: boolean) {
@@ -119,10 +114,6 @@ export async function listOpenJobs(): Promise<Job[]> {
 
 export async function listMyPayouts(): Promise<Payout[]> {
   return check(await supabase.from('payouts').select('*').order('created_at', { ascending: false })) as Payout[];
-}
-
-export async function getCounterparty(id: string): Promise<Pick<Profile, 'full_name' | 'phone' | 'city'> | null> {
-  return check(await supabase.from('profiles').select('full_name, phone, city').eq('id', id).maybeSingle());
 }
 
 const rpc = async (fn: string, args: Record<string, unknown>) => check(await supabase.rpc(fn, args));

@@ -54,7 +54,7 @@ if (existsSync(join(homedir(), '.openclaw', 'openclaw.json'))) {
 say('3/7 Adding WhatsApp to OpenClaw');
 oc(['plugins', 'install', 'npm:@openclaw/whatsapp', '--accept-capabilities']);
 
-say('4/7 Adding the Tarkeeia Niswan bridge plugin');
+say('4/7 Adding the Taraqqi-e-Niswan bridge plugin');
 if (!oc(['plugins', 'install', '--link', here, '--force', '--accept-capabilities'])) die('Could not add the bridge plugin.');
 oc(['plugins', 'enable', 'tarkeeia-bridge']);
 

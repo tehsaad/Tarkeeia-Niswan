@@ -20,7 +20,7 @@ async function answer(from: string, text: string) {
   const r = await handle(from, text);
   if (!r.text) return;
   const s = await sendWhatsApp(from, r.text);
-  if (s.ok) await logMessage('out', from, r.text, r.profileId, s.id);
+  if (s.ok) await logMessage('out', from, 'reply', r.profileId, s.id);
   else console.error('send failed', s.error);
 }
 

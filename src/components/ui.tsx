@@ -89,7 +89,7 @@ export function Field({ label, ltr, ...props }: TextInputProps & { label: string
   const latin = ltr || !rtl;
   const kb = props.keyboardType ?? 'default';
   // Every field can be spoken into, except secret ones (a PIN or password said aloud is not secret).
-  const canSpeak = !props.secureTextEntry && props.editable !== false && !!props.onChangeText;
+  const canSpeak = !props.secureTextEntry && props.autoComplete !== 'one-time-code' && props.editable !== false && !!props.onChangeText;
   return (
     <View style={{ gap: 6 }}>
       <Txt variant="label">{label}</Txt>
@@ -179,8 +179,14 @@ export function Segmented({ options, value, onChange }: { options: { key: string
 }
 
 export function LangPicker({ dark }: { dark?: boolean }) {
-  const { lang, setLang } = useLang();
-  return <Chips dark={dark} options={LANGS.map((l) => ({ key: l.code, label: l.label }))} value={[lang]} onChange={(v) => setLang(v[0] as never)} />;
+  const { lang, setLang, t } = useLang();
+  const partial = lang !== 'ur' && lang !== 'en';
+  return (
+    <View style={{ gap: 6 }}>
+      <Chips dark={dark} options={LANGS.map((l) => ({ key: l.code, label: l.label }))} value={[lang]} onChange={(v) => setLang(v[0] as never)} />
+      {partial ? <Txt variant="small" color={dark ? '#FFF6E6' : colors.muted}>{t('', 'PARTIAL')}</Txt> : null}
+    </View>
+  );
 }
 
 export const ErrorText = ({ msg }: { msg: string | null }) =>

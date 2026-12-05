@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     const from = normalizePhone(b.from);
     if (!/^\d{8,15}$/.test(from)) return json({ reply: null });
     const r = await handle(from, b.text.slice(0, 2000), { quietForStrangers: true });
-    if (r.text) await logMessage('out', from, r.text, r.profileId);
+    if (r.text) await logMessage('out', from, 'reply', r.profileId);
     return json({ reply: r.text });
   }
 
@@ -48,10 +48,10 @@ Deno.serve(async (req) => {
     if (typeof b.id !== 'string' || !UUID.test(b.id)) return json({ error: 'bad payload' }, 400);
     await db.rpc('bridge_ack', { p_id: b.id, p_ok: !!b.ok, p_error: b.error ? String(b.error) : null });
     if (b.ok) {
-      const { data: n } = await db.from('notifications').select('profile_id, phone, body').eq('id', b.id).maybeSingle();
+      const { data: n } = await db.from('notifications').select('profile_id, phone, kind').eq('id', b.id).maybeSingle();
       const { data: p } = n?.profile_id ? await db.from('profiles').select('phone').eq('id', n.profile_id).maybeSingle() : { data: null };
       const to = n?.phone ?? p?.phone;
-      if (n && to) await logMessage('out', to, n.body, n.profile_id); // PIN texts are already blanked to "[PIN]"
+      if (n && to) await logMessage('out', to, 'notify:' + n.kind, n.profile_id);
     }
     return json({ ok: true });
   }

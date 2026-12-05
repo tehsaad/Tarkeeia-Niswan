@@ -5,9 +5,9 @@
 //     chosen side: {ok, access_token, refresh_token}.
 //   POST {action: "switch"}   with the visitor's own Authorization header
 //     Returns a session for the other side of the same pair.
-// Demo accounts have no password and no real phone. Their jobs are seen only
+// Demo accounts have no password, phone or CNIC, and are deleted after 24 hours. Their jobs are seen only
 // by their own pair, and nothing they do is ever sent on WhatsApp
-// (migration 0010). At most 150 pairs are made per hour.
+// (migrations 0010, 0011). At most 150 pairs are made per hour.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -38,7 +38,7 @@ async function sessionFor(email: string) {
 }
 
 async function makeUser(email: string) {
-  const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true, user_metadata: { demo: true } });
+  const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true, user_metadata: { demo: true }, app_metadata: { tn_demo: 'true' } });
   if (error || !data.user) throw new Error(error?.message ?? 'createUser failed');
   return data.user.id;
 }
@@ -52,6 +52,8 @@ Deno.serve(async (req) => {
   try {
     if (b.action === 'start') {
       const side = b.side === 'business' ? 'business' : 'worker';
+      // Demo accounts last 24 hours; clear out expired ones first.
+      await db.rpc('demo_cleanup', { p_hours: 24 });
       const { data: recent } = await db.rpc('demo_recent');
       if ((recent ?? 0) >= MAX_PER_HOUR) return reply({ ok: false, reason: 'busy' });
 
@@ -61,13 +63,12 @@ Deno.serve(async (req) => {
       const bEmail = `demo-${tag}-business@demo.tarkeeia.app`;
       const [wid, bid] = await Promise.all([makeUser(wEmail), makeUser(bEmail)]);
       try {
-        // Fake numbers (920000…): never real people, and demo accounts are never messaged.
-        const fake = () => '920000' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+        // Demo accounts have no phone number and no CNIC, and are never messaged.
         const { error: pe } = await db.from('profiles').insert([
-          { id: wid, role: 'worker', account_type: 'individual', business_name: null, full_name: 'Ayesha Bibi (demo)', phone: fake(), city: CITY,
-            skills: ['Tailoring', 'Cooking', 'Other'], cnic_last4: '4821', language: 'ur', verified: true, whatsapp_opt_in: false },
+          { id: wid, role: 'worker', account_type: 'individual', business_name: null, full_name: 'Ayesha Bibi (demo)', city: CITY,
+            skills: ['Tailoring', 'Cooking', 'Other'], cnic_last4: null, language: 'ur', verified: true, whatsapp_opt_in: false },
           { id: bid, role: 'customer', account_type: 'business', business_name: 'Noor Sweets (demo)', full_name: 'Bilal Ahmed (demo)',
-            phone: fake(), city: CITY, skills: [], cnic_last4: null, language: 'ur', verified: false, whatsapp_opt_in: false },
+            city: CITY, skills: [], cnic_last4: null, language: 'ur', verified: false, whatsapp_opt_in: false },
         ]);
         if (pe) throw new Error(pe.message);
         const { error: se } = await db.rpc('demo_seed', { p_pair: pair, p_worker: wid, p_business: bid, p_city: CITY });

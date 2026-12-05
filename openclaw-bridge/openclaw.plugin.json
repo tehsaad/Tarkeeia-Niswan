@@ -1,7 +1,7 @@
 {
   "id": "tarkeeia-bridge",
-  "name": "Tarkeeia Niswan WhatsApp bridge",
-  "description": "Answers WhatsApp messages with the Tarkeeia Niswan bot and sends its alerts.",
+  "name": "Taraqqi-e-Niswan WhatsApp bridge",
+  "description": "Answers WhatsApp messages with the Taraqqi-e-Niswan bot and sends its alerts.",
   "activation": { "onStartup": true },
   "configSchema": {
     "type": "object",

@@ -85,6 +85,7 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
+  const demo = !!session && !!profile && isDemoEmail(session.user.email);
   let body;
   if (!isConfigured) body = (
     <View style={{ padding: 24, gap: 8 }}>
@@ -105,10 +106,9 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   } else if (recovering) body = <NewPassword onDone={() => setRecovering(false)} />;
   else if (!profile) body = <ProfileSetup onDone={loadProfile} />;
   else if (profile.role === 'admin') body = <AdminApp key={profile.id} profile={profile} />;
-  else if (profile.role === 'worker') body = <WorkerApp key={profile.id} profile={profile} />;
+  else if (profile.role === 'worker') body = <WorkerApp key={profile.id} profile={profile} demo={demo} />;
   else if (profile.account_type === 'business') body = <BusinessApp key={profile.id} profile={profile} />;
   else body = <CustomerApp key={profile.id} profile={profile} />;
-  const demo = !!session && !!profile && isDemoEmail(session.user.email);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, direction: rtl ? 'rtl' : 'ltr' }}>

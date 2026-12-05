@@ -8,7 +8,7 @@ import { HijabMark, Icon } from '../components/icons';
 import { BackHeader } from '../components/shell';
 import { Button, ErrorText, Field, LangPicker, Row, Segmented, Txt } from '../components/ui';
 import { useLang } from '../i18n';
-import { sendPasswordReset, sendWhatsAppPin, signIn, signInEmail, signInWithWhatsAppPin, signUp, signUpEmail } from '../lib/api';
+import { sendPasswordReset, sendWhatsAppPin, signInEmail, signInWithWhatsAppPin, signUpEmail } from '../lib/api';
 import { colors } from '../theme';
 
 export default function AuthScreen({ onBack }: { onBack?: () => void }) {
@@ -60,6 +60,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
     setErr(null); setInfo(null);
     if (mode === 'phone') {
       if (phone.replace(/\D/g, '').length < 10) return setErr(t('درست موبائل نمبر لکھیں', 'Enter a valid mobile number'));
+      if (!pinSent) return setErr(t('پہلے واٹس ایپ پر پن منگوائیں', 'First get a PIN on WhatsApp'));
       if (!/^\d{6}$/.test(pin)) return setErr(t('پن 6 ہندسوں کا ہو', 'PIN must be 6 digits'));
     } else if (kind !== 'reset') {
       if (!email.trim()) return setErr(t('ای میل لکھیں', 'Enter your email address'));
@@ -67,23 +68,18 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
     }
     setBusy(kind);
     try {
-      if (mode === 'phone') {
-        if (pinSent) {
-          // A WhatsApp PIN signs in, or creates the account if the number is new.
-          // On the sign-in page an old PIN still works if she types that instead.
-          try { await signInWithWhatsAppPin(phone, pin); }
-          catch (e) { if (kind === 'in' && (e as Error).message === 'WRONG_PIN') await signIn(phone, pin); else throw e; }
-        } else await (kind === 'in' ? signIn(phone, pin) : signUp(phone, pin));
-      }
+      // A WhatsApp PIN signs in once, or creates the account if the number is
+      // new. It is never kept as a password.
+      if (mode === 'phone') await signInWithWhatsAppPin(phone, pin);
       else if (kind === 'reset') {
         await sendPasswordReset(email);
         setInfo(t('اگر اس ای میل پر اکاؤنٹ ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔', 'If that email has an account, a reset link is on its way.'));
       } else await (kind === 'in' ? signInEmail(email, password) : signUpEmail(email, password));
     } catch (e) {
       const m = (e as Error).message;
-      setErr(m === 'WRONG_PIN' ? t('پن غلط ہے یا اس کا وقت ختم ہو گیا۔ نیا پن منگوائیں۔', 'That PIN is wrong or has expired. Ask for a new one.')
-        : /invalid login/i.test(m) ? t('نمبر یا پن درست نہیں', 'Wrong number or PIN')
-        : /already registered/i.test(m) ? t('یہ نمبر پہلے سے رجسٹرڈ ہے۔ "داخل ہوں" پر جائیں۔', 'This number already has an account. Use Sign in.') : m);
+      setErr(m === 'WRONG_PIN' ? t('پن غلط ہے، استعمال ہو چکا ہے یا اس کا وقت ختم ہو گیا۔ نیا پن منگوائیں۔', 'That PIN is wrong, already used or expired. Ask for a new one.')
+        : m === 'PIN_FAILED' ? t('ابھی داخل نہیں ہو سکے۔ تھوڑی دیر بعد نیا پن منگوائیں۔', 'Could not sign in right now. Ask for a new PIN in a little while.')
+        : /invalid login/i.test(m) ? t('ای میل یا پاس ورڈ درست نہیں', 'Wrong email or password') : m);
     } finally { setBusy(null); }
   };
 
@@ -95,7 +91,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
           <View style={{ flex: 1, paddingBottom: 24, gap: 2 }}>
             <Row gap={6}><Icon name="globe" size={18} color="#FFF6E6" /><Txt size={14} color="#FFF6E6">{t('زبان', 'Language')}</Txt></Row>
             <LangPicker dark />
-            <Txt variant="display" size={34} color="#fff" style={{ marginTop: 8 }}>{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt>
+            <Txt variant="display" size={34} color="#fff" style={{ marginTop: 8 }}>{t('ترقیِ نسواں', 'Taraqqi-e-Niswan')}</Txt>
             <Txt color="#FFF6E6">{t('محنت آپ کی، پوری اجرت آپ کی', 'Your work, your full wage')}</Txt>
           </View>
           <HijabMark size={130} stroke={colors.money} faceFill={colors.primary} folds />
@@ -119,15 +115,14 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
             <Field label={t('موبائل نمبر (واٹس ایپ والا)', 'Mobile number (your WhatsApp)')} ltr keyboardType="phone-pad" placeholder="03XX XXXXXXX" value={phone} onChangeText={setPhone} />
             <View style={{ gap: 8 }}>
               <Field
-                label={pinSent ? t('واٹس ایپ پر آیا پن', 'PIN from WhatsApp') : page === 'in' ? t('چھ ہندسوں کا پن', '6-digit PIN') : t('چھ ہندسوں کا پن چنیں', 'Choose a 6-digit PIN')}
-                ltr keyboardType="number-pad" secureTextEntry={!pinSent} maxLength={6} value={pin} onChangeText={setPin} />
+                label={t('واٹس ایپ پر آیا پن', 'PIN from WhatsApp')}
+                ltr keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} value={pin} onChangeText={setPin} editable={pinSent} />
               <Button small variant="outline" icon={<Icon name="chat" size={20} color={colors.primary} />}
                 title={wait > 0 ? t(`دوبارہ بھیجیں (${wait})`, `Send again in ${wait}s`) : pinSent ? t('واٹس ایپ پر نیا پن بھیجیں', 'Send a new PIN on WhatsApp') : t('واٹس ایپ پر پن بھیجیں', 'Send PIN on WhatsApp')}
                 onPress={sendPin} busy={busy === 'pin'} disabled={wait > 0 || busy !== null} />
               <Txt variant="small">
-                {page === 'in'
-                  ? t('پن بھول گئیں؟ واٹس ایپ پر نیا پن منگوائیں۔', 'Forgot your PIN? Get a new one on WhatsApp.')
-                  : t('اپنا پن خود چنیں، یا واٹس ایپ پر منگوا لیں۔', 'Pick your own PIN, or get one on WhatsApp.')}
+                {t('ہر بار داخل ہونے کے لیے نیا پن آتا ہے۔ یہ ایک ہی بار چلتا ہے۔ کسی کو نہ بتائیں۔',
+                  'You get a new PIN each time you sign in. It works once. Never share it.')}
               </Txt>
             </View>
           </>

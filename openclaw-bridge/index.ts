@@ -1,4 +1,4 @@
-// Tarkeeia Niswan ⇄ WhatsApp, through OpenClaw on the demo PC.
+// Taraqqi-e-Niswan ⇄ WhatsApp, through OpenClaw on the demo PC.
 //
 // 1. Incoming: every WhatsApp direct message is claimed before OpenClaw's AI
 //    sees it (no model, no cost). The text goes to the `whatsapp-bridge`
@@ -21,8 +21,8 @@ type Msg = { id: string; to: string; text: string };
 
 export default definePluginEntry({
   id: 'tarkeeia-bridge',
-  name: 'Tarkeeia Niswan WhatsApp bridge',
-  description: 'Answers WhatsApp messages with the Tarkeeia Niswan bot and sends its alerts.',
+  name: 'Taraqqi-e-Niswan WhatsApp bridge',
+  description: 'Answers WhatsApp messages with the Taraqqi-e-Niswan bot and sends its alerts.',
   register(api) {
     const cfg = (api.pluginConfig ?? {}) as { bridgeUrl?: string; bridgeKey?: string; pollSeconds?: number };
     const url = cfg.bridgeUrl || process.env.TARKEEIA_BRIDGE_URL || DEFAULT_URL;

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { HijabMark, Icon } from '../components/icons';
 import JobCard from '../components/JobCard';
 import { useCountUp } from '../components/motion';
-import { PhoneShell, Tab } from '../components/shell';
+import { Grid, PhoneShell, Tab } from '../components/shell';
 import { Card, ErrorText, Row, Stat, Txt } from '../components/ui';
 import { useLoad } from '../hooks/useLoad';
 import { useLang } from '../i18n';
@@ -16,7 +16,7 @@ import ProfileTab from './ProfileTab';
 
 type K = 'home' | 'jobs' | 'money' | 'me';
 
-export default function WorkerApp({ profile }: { profile: Profile }) {
+export default function WorkerApp({ profile, demo = false }: { profile: Profile; demo?: boolean }) {
   const { t } = useLang();
   const [tab, setTab] = useState<K>('home');
   const [collect, setCollect] = useState<Payout | null>(null);
@@ -31,7 +31,7 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
   const readyShown = useCountUp(readySum);
 
   if (about) return <About onBack={() => setAbout(false)} />;
-  if (collect) return <Collect payout={collect} onBack={() => setCollect(null)} onChange={reload} />;
+  if (collect) return <Collect payout={collect} onBack={() => setCollect(null)} onChange={reload} demo={demo} />;
 
   const tabs: Tab<K>[] = [
     { key: 'home', label: t('گھر', 'Home'), icon: 'home' },
@@ -48,9 +48,9 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
   const readyCard = ready.length ? (
     <Pressable accessibilityRole="button" onPress={() => setCollect(ready[0])}>
       <Card tone="dark" style={{ padding: 20 }}>
-        <Txt color={colors.onDark}>{t('آپ کی رقم تیار ہے', 'Your money is ready')}</Txt>
+        <Txt color={colors.onDark}>{t('فرضی ادائیگی تیار ہے', 'Simulated payout ready')}</Txt>
         <Txt variant="num" bold size={40} color={colors.money}>{rs(readyShown)}</Txt>
-        <Row gap={6}><Icon name="cash" color="#fff" size={20} /><Txt color="#fff">{t('وصول کرنے کا طریقہ دیکھیں', 'See how to collect')}</Txt></Row>
+        <Row gap={6}><Icon name="cash" color="#fff" size={20} /><Txt color="#fff">{t('تفصیل دیکھیں (اصل رقم نہیں)', 'See details (not real money)')}</Txt></Row>
       </Card>
     </Pressable>
   ) : null;
@@ -71,9 +71,9 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
         <Stat label={t('مکمل کام', 'Jobs done')} value={String(data.mine.filter((j) => j.status === 'released').length)} />
       </Row>
       {current.length ? <Txt variant="label">{t('ابھی کا کام', 'Current work')}</Txt> : null}
-      {current.map((j) => <JobCard key={j.id} job={j} role="worker" onChange={reload} />)}
+      <Grid>{current.map((j) => <JobCard key={j.id} job={j} role="worker" onChange={reload} />)}</Grid>
       <Txt variant="label">{t(`${profile.city ?? ''} میں نئے کام`, `New jobs in ${profile.city ?? 'your city'}`)}</Txt>
-      {nearby.slice(0, 3).map((j) => <JobCard key={j.id} job={j} role="worker" browsing onChange={reload} />)}
+      <Grid>{nearby.slice(0, 4).map((j) => <JobCard key={j.id} job={j} role="worker" browsing onChange={reload} />)}</Grid>
       {!loading && !nearby.length ? <Txt variant="muted">{t('ابھی آپ کے شہر میں کوئی نیا کام نہیں۔ "کام" میں دوسرے شہر دیکھیں۔', 'No new jobs in your city yet. See "Jobs" for other cities.')}</Txt> : null}
     </>
   );
@@ -81,10 +81,10 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
     <>
       <Txt variant="display" size={26}>{t('کام', 'Jobs')}</Txt>
       <Txt variant="label">{t('میرے کام', 'My jobs')}</Txt>
-      {data.mine.length ? data.mine.map((j) => <JobCard key={j.id} job={j} role="worker" onChange={reload} />)
+      {data.mine.length ? <Grid>{data.mine.map((j) => <JobCard key={j.id} job={j} role="worker" onChange={reload} />)}</Grid>
         : <Txt variant="muted">{t('ابھی کوئی کام نہیں۔ نیچے سے کام قبول کریں۔', 'No jobs yet. Accept one below.')}</Txt>}
       <Txt variant="label">{t('نئے کام', 'Open jobs')}</Txt>
-      {[...nearby, ...others].map((j) => <JobCard key={j.id} job={j} role="worker" browsing onChange={reload} />)}
+      <Grid>{[...nearby, ...others].map((j) => <JobCard key={j.id} job={j} role="worker" browsing onChange={reload} />)}</Grid>
       {!loading && !data.open.length ? <Txt variant="muted">{t('ابھی کوئی نیا کام نہیں۔', 'No open jobs right now.')}</Txt> : null}
     </>
   );
@@ -92,6 +92,7 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
     <>
       <Txt variant="display" size={26}>{t('رقم', 'Money')}</Txt>
       {readyCard}
+      <Txt variant="small" color={colors.muted}>{t('پائلٹ: ایسکرو اور ادائیگیاں فرضی ہیں۔ کوئی اصل رقم نہیں۔', 'Pilot: escrow and payouts are simulated. No real money.')}</Txt>
       <Txt variant="label">{t('تمام ادائیگیاں', 'All payments')}</Txt>
       {data.payouts.map((p) => (
         <Pressable key={p.id} accessibilityRole="button" onPress={() => setCollect(p)}>
@@ -100,7 +101,7 @@ export default function WorkerApp({ profile }: { profile: Profile }) {
               <Txt bold style={{ flex: 1 }}>{jobTitle(p) || t('ادائیگی', 'Payment')}</Txt>
               <Txt variant="num" bold color={colors.primary}>{rs(p.amount_pkr)}</Txt>
             </Row>
-            <Txt variant="muted">{p.status === 'ready' ? t('وصولی کے لیے تیار', 'Ready to collect') : t('وصول ہو گئی', 'Collected')} · {new Date(p.created_at).toLocaleDateString(t('ur-PK', 'en-GB'))}</Txt>
+            <Txt variant="muted">{p.status === 'ready' ? t('فرضی · تیار', 'Simulated · ready') : t('فرضی · وصول شدہ', 'Simulated · collected')} · {new Date(p.created_at).toLocaleDateString(t('ur-PK', 'en-GB'))}</Txt>
           </Card>
         </Pressable>
       ))}

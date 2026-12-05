@@ -8,11 +8,23 @@ import { Row, Txt } from './ui';
 
 export type Tab<K extends string> = { key: K; label: string; icon: Parameters<typeof Icon>[0]['name'] };
 
-/** Phone layout: scrolling content and a bottom tab bar. Centred on wide screens. */
-export function PhoneShell<K extends string>({ children, tabs, active, onTab, refreshing, onRefresh, dark }: {
+/**
+ * Phone layout: scrolling content and a bottom tab bar. On a desktop-width
+ * screen a tabbed app uses the dashboard layout instead (side navigation,
+ * wide content), so it does not look like a phone in the middle of the screen.
+ */
+export function PhoneShell<K extends string>({ children, tabs, active, onTab, refreshing, onRefresh, dark, title }: {
   children: ReactNode; tabs?: Tab<K>[]; active?: K; onTab?: (k: K) => void;
-  refreshing?: boolean; onRefresh?: () => void; dark?: boolean;
+  refreshing?: boolean; onRefresh?: () => void; dark?: boolean; title?: string;
 }) {
+  const { t } = useLang();
+  const wide = useWindowDimensions().width >= 900;
+  if (wide && tabs && onTab && active !== undefined) {
+    return (
+      <DashShell title={title ?? t('ترقیِ نسواں', 'Taraqqi-e-Niswan')} tabs={tabs} active={active} onTab={onTab}
+        refreshing={refreshing} onRefresh={onRefresh}>{children}</DashShell>
+    );
+  }
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: dark ? colors.ink : colors.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
@@ -20,6 +32,18 @@ export function PhoneShell<K extends string>({ children, tabs, active, onTab, re
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       ><Enter key={String(active ?? '')} style={{ gap: 14 }}>{children}</Enter></ScrollView>
       {tabs && onTab ? <TabBar tabs={tabs} active={active!} onTab={onTab} /> : null}
+    </View>
+  );
+}
+
+/** Cards side by side on desktop (two columns), one under another on phones. */
+export function Grid({ children }: { children: ReactNode }) {
+  const wide = useWindowDimensions().width >= 900;
+  if (!wide) return <View style={{ gap: 14 }}>{children}</View>;
+  const items = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+      {items.map((c, i) => <View key={i} style={{ flexBasis: '48%', flexGrow: 1, maxWidth: '50%' }}>{c}</View>)}
     </View>
   );
 }

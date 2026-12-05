@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Tarkeeia Niswan",
+    "name": "Taraqqi-e-Niswan",
     "slug": "tarkeeia-niswan",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,7 +23,7 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "Tarkeeia Niswan"
+      "name": "Taraqqi-e-Niswan"
     },
     "plugins": [
       "expo-font"

@@ -51,9 +51,14 @@ export async function sendWhatsApp(to: string, text: string): Promise<SendResult
   return { ok: false, error: JSON.stringify(r.json?.error ?? r.json) };
 }
 
-export async function logMessage(direction: 'in' | 'out', phone: string, body: string, profileId?: string | null, waId?: string) {
+/**
+ * Audit log of WhatsApp traffic. Stores only a short label of what kind of
+ * message it was (e.g. "cmd:jobs", "reply", "notify:payout_ready"), never the
+ * text, so no PINs, payout references or private chats are kept.
+ */
+export async function logMessage(direction: 'in' | 'out', phone: string, label: string, profileId?: string | null, waId?: string) {
   await admin().from('whatsapp_messages').insert({
-    direction, phone, body, profile_id: profileId ?? null, wa_message_id: waId ?? null,
+    direction, phone, body: label.slice(0, 40), profile_id: profileId ?? null, wa_message_id: waId ?? null,
   });
 }
 

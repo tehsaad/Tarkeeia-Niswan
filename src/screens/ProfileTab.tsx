@@ -22,12 +22,14 @@ export default function ProfileTab({ profile, onAbout }: { profile: Profile; onA
       </Row>
       <Card>
         <Txt variant="muted">{roleLabel} · {profile.city}</Txt>
-        <Txt variant="num" size={16}>{profile.phone}</Txt>
+        {profile.phone ? (
+          <Txt variant="num" size={16}>{api.formatPhone(profile.phone)}{profile.phone_verified ? '' : t(' (تصدیق باقی)', ' (not verified)')}</Txt>
+        ) : null}
         {profile.role === 'worker' ? (
           <Txt variant="muted">{profile.verified ? t('تصدیق شدہ کارکن', 'Verified worker') : t('تصدیق باقی ہے', 'Verification pending')}{profile.cnic_last4 ? ` · CNIC ••••${profile.cnic_last4}` : ''}</Txt>
         ) : null}
       </Card>
-      <Card>
+      {profile.phone_verified ? <Card>
         <Row gap={12}>
           <View style={{ direction: 'ltr' }}>
             <Switch value={wa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')}
@@ -38,7 +40,9 @@ export default function ProfileTab({ profile, onAbout }: { profile: Profile; onA
           </View>
           <Txt style={{ flex: 1 }}>{t('واٹس ایپ پر کام کی اطلاعات', 'Job updates on WhatsApp')}</Txt>
         </Row>
-      </Card>
+      </Card> : (
+        <Txt variant="small">{t('واٹس ایپ اطلاعات کے لیے موبائل نمبر اور واٹس ایپ پن سے داخل ہوں۔', 'To get WhatsApp updates, sign in with your mobile number and a WhatsApp PIN.')}</Txt>
+      )}
       <Card>
         <Row gap={6}><Icon name="globe" size={18} color={colors.muted} /><Txt variant="label">{t('زبان', 'Language')}</Txt></Row>
         <LangPicker />
@@ -46,6 +50,7 @@ export default function ProfileTab({ profile, onAbout }: { profile: Profile; onA
       </Card>
       <ErrorText msg={err} />
       <Button variant="outline" title={t('ہمارے بارے میں', 'About us')} icon={<Icon name="info" color={colors.primary} size={20} />} onPress={onAbout} />
+      <Txt variant="small">{t('کسی اور کا فون استعمال کر رہی ہیں؟ کام ختم ہونے پر باہر ضرور نکلیں۔', 'Using someone else\'s phone? Always sign out when you are done.')}</Txt>
       <Button variant="danger" title={t('باہر نکلیں', 'Sign out')} icon={<Icon name="logout" color={colors.dangerInk} size={20} />} onPress={() => api.signOut()} />
     </>
   );

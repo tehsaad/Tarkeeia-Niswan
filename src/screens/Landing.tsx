@@ -4,7 +4,7 @@ import { HijabMark } from '../components/icons';
 import { Bunting } from '../components/bunting';
 import { startDemo } from '../lib/api';
 import { TryDemo } from '../components/Demo';
-import { Enter } from '../components/motion';
+import { Enter, Float, GrowBar, HoverLift, Reveal } from '../components/motion';
 import { Button, LangPicker, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
 import { colors } from '../theme';
@@ -39,15 +39,15 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
   const steps = [
     [t('گاہک کام پوسٹ کرتا ہے', 'The customer posts a job'), t('کام، جگہ، دن اور اجرت لکھیں۔ قریبی کارکنوں کو اطلاع جاتی ہے۔', 'Work, place, day and wage. Nearby workers are told.')],
     [t('کارکن قبول کرتی ہے', 'A worker accepts'), t('ایپ یا واٹس ایپ پر ایک پیغام سے کام لے لیں۔', 'One tap in the app, or one WhatsApp message.')],
-    [t('رقم محفوظ کی جاتی ہے', 'The money is held'), t('گاہک پوری اجرت اور فیس جمع کراتا ہے۔ اس کے بعد کام شروع ہوتا ہے۔', 'The customer pays the full wage and fee. Then work starts.')],
-    [t('شناختی کارڈ پر نقد', 'Cash against her CNIC'), t('کام کی تصدیق پر کارکن کو حوالہ نمبر ملتا ہے۔ قریبی ایجنٹ سے نقد لیں۔', 'Once confirmed, she gets a reference number and collects cash at an agent.')],
+    [t('رقم محفوظ (پائلٹ میں فرضی)', 'The money is held (simulated)'), t('پائلٹ میں یہ قدم فرضی ہے: کوئی اصل ادائیگی نہیں لی جاتی۔', 'In the pilot this step is simulated: no real payment is taken.')],
+    [t('شناختی کارڈ پر نقد (منصوبہ)', 'Cash against her CNIC (planned)'), t('ادائیگی شروع ہونے پر کارکن ایجنٹ سے نقد لے سکے گی۔ ابھی یہ سہولت فعال نہیں۔', 'When payouts launch, she will collect cash at an agent. This is not live yet.')],
   ];
   const wrap = { width: '100%' as const, maxWidth: 1240, alignSelf: 'center' as const, paddingHorizontal: 24 };
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ flex: 1, backgroundColor: colors.bg }}>
       <Row wrap style={[wrap, { paddingVertical: 14, justifyContent: 'space-between' }]} gap={12}>
-        <Row gap={10}><HijabMark size={40} /><Txt variant="display" size={20}>{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt></Row>
+        <Row gap={10}><HijabMark size={40} /><Txt variant="display" size={20}>{t('ترقیِ نسواں', 'Taraqqi-e-Niswan')}</Txt></Row>
         <Row gap={10} wrap>
           <Button small variant="quiet" title={t('ہمارے بارے میں', 'About')} onPress={onAbout} />
           <Button small variant="quiet" title={t('اکاؤنٹ ہے؟ داخل ہوں', 'Have an account? Sign in')} onPress={onSignIn} />
@@ -65,41 +65,49 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
           </Txt>
           <TryDemo />
         </Enter>
-        <Enter delay={180} distance={24}><HeroArt /></Enter>
+        <Enter delay={180} distance={24}><Float><HeroArt /></Float></Enter>
       </View>
 
       <View style={{ backgroundColor: colors.card }}>
         <View style={[wrap, { paddingVertical: 48, gap: 24 }]}>
-          <Txt variant="display" size={32}>{t('کام کیسے ہوتا ہے', 'How it works')}</Txt>
+          <Reveal><Txt variant="display" size={32}>{t('کام کیسے ہوتا ہے', 'How it works')}</Txt></Reveal>
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24 }}>
             {steps.map(([title, body], i) => (
-              <View key={i} style={{ flex: 1, gap: 8, paddingTop: 14, borderTopWidth: 3, borderTopColor: i === 3 ? colors.money : colors.primary }}>
-                <Txt variant="num" bold color={colors.primary}>{String(i + 1)}</Txt>
-                <Txt bold size={18}>{title}</Txt>
-                <Txt color={colors.soft}>{body}</Txt>
-              </View>
+              <Reveal key={i} delay={wide ? i * 140 : 0} style={{ flex: 1 }}>
+                <View style={{ gap: 8 }}>
+                  <GrowBar color={i === 3 ? colors.money : colors.primary} delay={wide ? i * 140 + 200 : 150} />
+                  <Txt variant="num" bold color={colors.primary} style={{ marginTop: 6 }}>{String(i + 1)}</Txt>
+                  <Txt bold size={18}>{title}</Txt>
+                  <Txt color={colors.soft}>{body}</Txt>
+                </View>
+              </Reveal>
             ))}
           </View>
+          <Txt variant="small" color={colors.muted}>{t('پائلٹ: آج ایسکرو اور ادائیگیاں فرضی ہیں، کوئی اصل رقم منتقل نہیں ہوتی۔', 'Pilot: today escrow and payouts are simulated; no real money moves.')}</Txt>
         </View>
       </View>
 
       <View style={[wrap, { paddingVertical: 48, flexDirection: wide ? 'row' : 'column', gap: 20 }]}>
+        <Reveal style={{ flex: 1 }}><HoverLift style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 24, padding: 28, gap: 10 }}>
           <Txt variant="display" size={26} color="#fff">{t('کارکن خواتین کے لیے', 'For women workers')}</Txt>
-          {[t('اپنے شہر اور ہنر کے مطابق کام', 'Work that matches your city and skills'), t('کام شروع کرنے سے پہلے رقم محفوظ', 'Money held before you start'), t('شناختی کارڈ پر نقد وصولی، بینک اکاؤنٹ ضروری نہیں', 'Cash against your CNIC, no bank account needed'), t('واٹس ایپ پر بھی کام قبول کریں', 'Accept jobs on WhatsApp too')].map((s) => <Txt key={s} color="#fff">• {s}</Txt>)}
+          {[t('اپنے شہر اور ہنر کے مطابق کام', 'Work that matches your city and skills'), t('کام سے پہلے رقم محفوظ (پائلٹ میں فرضی)', 'Money held before you start (simulated in the pilot)'), t('شناختی کارڈ پر نقد وصولی، بینک اکاؤنٹ کے بغیر (منصوبہ)', 'Cash against your CNIC, no bank account needed (planned)'), t('واٹس ایپ پر بھی کام قبول کریں', 'Accept jobs on WhatsApp too')].map((s) => <Txt key={s} color="#fff">• {s}</Txt>)}
           <Button variant="money" title={t('کارکن بن کر دیکھیں', 'Try as a worker')} onPress={() => startDemo('worker').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
         </View>
+        </HoverLift></Reveal>
+        <Reveal delay={wide ? 160 : 0} style={{ flex: 1 }}><HoverLift style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: 24, padding: 28, gap: 10, borderWidth: 1.5, borderColor: colors.hair }}>
           <Txt variant="display" size={26}>{t('گھروں اور کاروباروں کے لیے', 'For homes and businesses')}</Txt>
-          {[t('تصدیق شدہ کارکن، آپ کے علاقے میں', 'Verified workers near you'), t('رقم تب جاری ہو جب آپ مطمئن ہوں', 'Pay is released when you are satisfied'), t('کئی کارکنوں کی ایک ساتھ بکنگ اور ماہانہ رسید', 'Book several workers at once, with monthly bills'), t('مسئلہ ہو تو ہماری ٹیم فیصلہ کرتی ہے', 'If there is a problem, our team decides')].map((s) => <Txt key={s}>• {s}</Txt>)}
+          {[t('تصدیق شدہ کارکن، آپ کے علاقے میں', 'Verified workers near you'), t('رقم تب جاری ہو جب آپ مطمئن ہوں (پائلٹ میں فرضی)', 'Pay is released when you are satisfied (simulated in the pilot)'), t('کئی کارکنوں کی ایک ساتھ بکنگ اور ماہانہ رسید', 'Book several workers at once, with monthly bills'), t('مسئلہ ہو تو ہماری ٹیم فیصلہ کرتی ہے', 'If there is a problem, our team decides')].map((s) => <Txt key={s}>• {s}</Txt>)}
           <Button variant="dark" title={t('کاروبار بن کر دیکھیں', 'Try as a business')} onPress={() => startDemo('business').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
         </View>
+        </HoverLift></Reveal>
       </View>
 
       <Bunting />
       <View style={{ backgroundColor: colors.ink }}>
         <Row wrap gap={20} style={[wrap, { paddingVertical: 28 }]}>
-          <Txt variant="display" size={18} color="#fff">{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt>
+          <Txt variant="display" size={18} color="#fff">{t('ترقیِ نسواں', 'Taraqqi-e-Niswan')}</Txt>
           <Txt color={colors.onDark}>اردو · English · پنجابی · سنڌي · پښتو · بلوچی</Txt>
           <Button small variant="quiet" title={t('ہمارے بارے میں', 'About')} onPress={onAbout} />
         </Row>

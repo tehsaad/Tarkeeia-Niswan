@@ -61,7 +61,7 @@ export default function AdminApp({ profile }: { profile: Profile }) {
     <>
       <Txt variant="display" size={30}>{t('ایڈمن', 'Admin')}</Txt>
       <Row gap={12} wrap style={{ alignItems: 'stretch' }}>
-        <Stat tone="dark" label={t('محفوظ رقم', 'Held in escrow')} value={rs(o.escrow_held.amount)} note={t(`${o.escrow_held.jobs} کام`, `${o.escrow_held.jobs} jobs`)} />
+        <Stat tone="dark" label={t('فرضی ایسکرو', 'In escrow (simulated)')} value={rs(o.escrow_held.amount)} note={t(`${o.escrow_held.jobs} کام`, `${o.escrow_held.jobs} jobs`)} />
         <Stat label={t('وصولی کے لیے تیار', 'Ready to collect')} value={rs(o.payouts_ready.amount)}
           note={t(`${o.payouts_ready.count} ادائیگیاں · ${o.payouts_ready.stale} سات دن سے پرانی`, `${o.payouts_ready.count} payouts · ${o.payouts_ready.stale} older than 7 days`)} />
         <Stat label={t('کارکنوں کو ادا', 'Paid to workers')} value={rs(o.collected)} />

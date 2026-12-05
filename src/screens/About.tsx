@@ -22,7 +22,7 @@ export default function About({ onBack }: { onBack: () => void }) {
           <Txt variant="display" size={wide ? 56 : 38}>{t('ہمارے بارے میں', 'About us')}</Txt>
           <Txt size={20} style={{ maxWidth: 720 }}>{t(
             'پاکستان میں لاکھوں خواتین گھروں میں صفائی، کھانا پکانے، سلائی اور دیکھ بھال کا کام کرتی ہیں۔ اکثر کو پوری اجرت نہیں ملتی، اور بہت سی خواتین کا اپنا بینک اکاؤنٹ نہیں ہوتا۔ ترقیِ نسواں یہ دونوں مسئلے حل کرنے کے لیے بنی ہے۔',
-            'Millions of women in Pakistan clean, cook, sew and care for others in people\'s homes. Many are not paid their full wage, and many have no bank account of their own. Tarkeeia Niswan was built to fix both.')}</Txt>
+            'Millions of women in Pakistan clean, cook, sew and care for others in people\'s homes. Many are not paid their full wage, and many have no bank account of their own. Taraqqi-e-Niswan was built to fix both.')}</Txt>
         </View>
         <HijabMark size={220} fill={colors.tint} strokeWidth={2.5} folds />
       </View>

@@ -34,27 +34,27 @@ export default function JobCard({ job, role, browsing, otherName, onChange }: {
     if (job.status === 'open') hint = t('کارکن کا انتظار ہے۔', 'Waiting for a worker.');
     if (job.status === 'assigned') {
       hint = t(`${otherName ?? 'کارکن'} نے کام قبول کر لیا۔ رقم محفوظ ہونے تک وہ کام شروع نہیں کریں گی۔`,
-        `${otherName ?? 'A worker'} accepted. She starts once the money is held.`);
-      actions.push(<Button key="fund" small title={t('رقم محفوظ کریں', 'Pay into escrow')} busy={busy === 'fund'} onPress={act('fund', () => api.fundEscrow(job.id))} />);
+        `${otherName ?? 'A worker'} accepted. Next: simulated escrow (no real money).`);
+      actions.push(<Button key="fund" small title={t('فرضی ایسکرو میں ڈالیں', 'Pay into escrow (simulated)')} busy={busy === 'fund'} onPress={act('fund', () => api.fundEscrow(job.id))} />);
     }
-    if (job.status === 'funded') hint = t('رقم محفوظ ہے۔ کام جاری ہے۔', 'Money is held. Work in progress.');
+    if (job.status === 'funded') hint = t('فرضی ایسکرو میں ہے۔ کام جاری ہے۔', 'In simulated escrow. Work in progress.');
     if (job.status === 'completed') {
       hint = t('کام دیکھ لیں، ٹھیک ہو تو رقم جاری کریں۔', 'Check the work, then release payment.');
-      actions.push(<Button key="rel" small title={t('رقم جاری کریں', 'Release payment')} busy={busy === 'rel'} onPress={act('rel', () => api.releasePayment(job.id))} />);
+      actions.push(<Button key="rel" small title={t('رقم جاری کریں (فرضی)', 'Release payment (simulated)')} busy={busy === 'rel'} onPress={act('rel', () => api.releasePayment(job.id))} />);
     }
-    if (job.status === 'released') hint = t('ادائیگی ہو گئی۔ کارکن شناختی کارڈ پر نقد لے سکتی ہے۔', 'Paid. She can collect cash with her CNIC.');
+    if (job.status === 'released') hint = t('فرضی ادائیگی جاری ہو گئی۔ کوئی اصل رقم منتقل نہیں ہوئی۔', 'Simulated payment released. No real money moved.');
     if (job.status === 'open' || job.status === 'assigned')
       actions.push(<Button key="can" small variant="danger" title={t('منسوخ کریں', 'Cancel')} busy={busy === 'can'} onPress={act('can', () => api.cancelJob(job.id))} />);
   } else {
     if (job.status === 'assigned') hint = t('گاہک کے رقم جمع کرانے کا انتظار کریں۔ ابھی کام شروع نہ کریں۔', 'Wait for the customer to pay in. Do not start yet.');
     if (job.status === 'funded') {
-      hint = t('رقم محفوظ ہے، آپ کام شروع کر سکتی ہیں۔', 'Money is held. You can start.');
+      hint = t('فرضی ایسکرو میں ہے۔ اصل رقم نہیں، اجرت گاہک سے طے کریں۔', 'In simulated escrow. Not real money: agree pay with the customer.');
       actions.push(<Button key="done" small title={t('کام مکمل ہو گیا', 'Work is done')} busy={busy === 'done'} onPress={act('done', () => api.markCompleted(job.id))} />);
     }
     if (job.status === 'completed') hint = t('گاہک کی تصدیق کا انتظار ہے۔', 'Waiting for the customer to confirm.');
     if (job.status === 'released') hint = t('آپ کی رقم تیار ہے۔ "رقم" میں دیکھیں۔', 'Your money is ready. See "Money".');
   }
-  if (job.status === 'disputed') hint = t('شکایت زیرِ غور ہے۔ رقم محفوظ رہے گی۔', 'Under review. The money stays held.');
+  if (job.status === 'disputed') hint = t('شکایت زیرِ غور ہے۔ ہماری ٹیم رابطہ کرے گی۔', 'Under review. Our team will contact you.');
   if (!browsing && (job.status === 'funded' || job.status === 'completed'))
     actions.push(<Button key="dis" small variant="danger" title={t('مسئلہ بتائیں', 'Report a problem')} busy={busy === 'dis'} onPress={act('dis', () => api.raiseDispute(job.id, 'Reported from app'))} />);
 

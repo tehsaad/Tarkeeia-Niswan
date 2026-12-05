@@ -20,19 +20,19 @@ Deno.serve(async (req) => {
   const { data: n } = await db.from('notifications')
     .update({ sent_at: new Date().toISOString() })
     .eq('id', id).eq('status', 'pending').eq('channel', 'whatsapp').is('sent_at', null)
-    .select('id, profile_id, body').maybeSingle();
+    .select('id, profile_id, body, kind').maybeSingle();
   if (!n) return json({ skipped: true });
 
-  const { data: p } = await db.from('profiles').select('phone, whatsapp_opt_in').eq('id', n.profile_id).maybeSingle();
-  if (!p?.phone || !p.whatsapp_opt_in) {
-    await db.from('notifications').update({ status: 'skipped', error: 'no phone or not opted in' }).eq('id', n.id);
+  const { data: p } = await db.from('profiles').select('phone, phone_verified, whatsapp_opt_in').eq('id', n.profile_id).maybeSingle();
+  if (!p?.phone || !p.phone_verified || !p.whatsapp_opt_in) {
+    await db.from('notifications').update({ status: 'skipped', error: 'no verified phone or not opted in' }).eq('id', n.id);
     return json({ skipped: true });
   }
 
   const r = await sendWhatsApp(p.phone, n.body);
   if (r.ok) {
     await db.from('notifications').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', n.id);
-    await logMessage('out', p.phone, n.body, n.profile_id, r.id);
+    await logMessage('out', p.phone, 'notify:' + n.kind, n.profile_id, r.id);
     return json({ sent: true });
   }
   await db.from('notifications').update({ status: 'failed', error: r.error.slice(0, 1000) }).eq('id', n.id);

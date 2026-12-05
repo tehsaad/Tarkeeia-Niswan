@@ -52,7 +52,7 @@ export default function BusinessApp({ profile }: { profile: Profile }) {
       <Txt variant="display" size={30}>{profile.business_name ?? profile.full_name}</Txt>
       <Row gap={12} wrap style={{ alignItems: 'stretch' }}>
         <Stat tone="dark" label={t('کل خرچ', 'Total spend')} value={rs(spend)} note={t(`${paid.length} کام مکمل`, `${paid.length} jobs paid`)} />
-        <Stat label={t('محفوظ رقم', 'Held in escrow')} value={rs(heldSum)} note={t(`${held.length} کام`, `${held.length} jobs`)} />
+        <Stat label={t('فرضی ایسکرو', 'In escrow (simulated)')} value={rs(heldSum)} note={t(`${held.length} کام`, `${held.length} jobs`)} />
         <Stat label={t('تصدیق کا انتظار', 'Awaiting you')} value={String(awaiting.length)} />
       </Row>
       {awaiting.length ? <><Txt variant="label">{t('آپ کا جواب چاہیے', 'Needs your action')}</Txt>{awaiting.map(card)}</> : null}
@@ -119,7 +119,7 @@ export default function BusinessApp({ profile }: { profile: Profile }) {
   else body = <View style={{ maxWidth: 560, gap: 14 }}><ProfileTab profile={profile} onAbout={() => setAbout(true)} /></View>;
 
   return (
-    <DashShell title={t('ترقیِ نسواں', 'Tarkeeia Niswan')} tabs={tabs} active={tab} onTab={setTab} refreshing={loading} onRefresh={reload}>
+    <DashShell title={t('ترقیِ نسواں', 'Taraqqi-e-Niswan')} tabs={tabs} active={tab} onTab={setTab} refreshing={loading} onRefresh={reload}>
       <ErrorText msg={err} />
       {body}
     </DashShell>

@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
+import { translate } from './translations';
 
 // Urdu is the default. Every string in the app is written in Urdu and English
-// (t('اردو', 'English')). Punjabi, Sindhi, Pashto and Balochi show the Urdu
-// text until translate.js is added, which translates it on the web.
+// (t('اردو', 'English')). Punjabi, Sindhi, Pashto and Balochi use their own
+// text for the main screens (translations.ts) and Urdu for the rest.
 export type Lang = 'ur' | 'en' | 'pa' | 'sd' | 'ps' | 'bal';
 
 export const LANGS: { code: Lang; label: string }[] = [
@@ -49,7 +50,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     lang, rtl, setLang,
-    t: (ur: string, en: string) => (lang === 'en' ? en : ur),
+    t: (ur: string, en: string) => (lang === 'en' ? en : lang === 'ur' ? ur : translate(lang, en) ?? ur),
   }), [lang, rtl, setLang]);
 
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
@@ -71,12 +72,12 @@ export const CATEGORY_LABELS: Record<string, [string, string]> = {
 export const STATUS_LABELS: Record<string, [string, string]> = {
   open: ['کھلا', 'Open'],
   assigned: ['رقم جمع کرانی ہے', 'Awaiting payment'],
-  funded: ['رقم محفوظ', 'Money held'],
+  funded: ['فرضی ایسکرو', 'In escrow (simulated)'],
   completed: ['کام مکمل', 'Work done'],
   released: ['رقم جاری', 'Paid'],
   disputed: ['تنازع', 'Dispute'],
   cancelled: ['منسوخ', 'Cancelled'],
-  ready: ['وصولی کے لیے تیار', 'Ready to collect'],
+  ready: ['فرضی · تیار', 'Simulated · ready'],
   collected: ['وصول', 'Collected'],
 };
 

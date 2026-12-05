@@ -63,7 +63,7 @@ export default function PostJobForm({ city: defaultCity, category: initialCat, o
       {w >= 100 ? (
         <Txt variant="muted">{t(`کارکن کو پوری ${rs(w)} ملیں گے۔ منتقلی کی فیس ${rs(fee(w))} آپ دیں گے۔`, `She gets the full ${rs(w)}. You pay the ${rs(fee(w))} transfer fee.`)}</Txt>
       ) : null}
-      <Txt variant="small">{t('رقم تب جمع ہوتی ہے جب کوئی کارکن کام قبول کر لے، اور آپ کی تصدیق پر جاری ہوتی ہے۔', 'You pay into escrow only after a worker accepts. She is paid when you confirm.')}</Txt>
+      <Txt variant="small">{t('رقم تب جمع ہوتی ہے جب کوئی کارکن کام قبول کر لے، اور آپ کی تصدیق پر جاری ہوتی ہے۔', 'You pay into escrow only after a worker accepts. She is paid when you confirm.')}{' '}{t('(پائلٹ: ادائیگیاں فرضی ہیں)', '(Pilot: payments are simulated)')}</Txt>
       <ErrorText msg={err} />
       <Button title={t('کام پوسٹ کریں', 'Post job')} onPress={submit} busy={busy} />
     </View>
