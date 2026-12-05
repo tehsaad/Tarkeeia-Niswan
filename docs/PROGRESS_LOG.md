@@ -59,3 +59,27 @@ Buyer (web, `BusinessApp` → `JobCard`) and worker (web, `WorkerApp` → `JobCa
 
 ## Work log
 
+### 5 December 2026
+
+| Step | Result |
+| --- | --- |
+| Migration `0016_payment_flow.sql` on local DB (0001–0016) | applied, no errors |
+| `tests/security/payments.sql` (local, rolled back) | 69/69 passed |
+| `tests/security/negative_auth.sql` (local, rolled back) | 27/27 passed |
+| `tests/security/cnic.sql` (local, rolled back) | 14/14 passed |
+| `tests/migration/legacy_upgrade.sh` (throwaway DB, 0016 applied twice) | 10/10 passed |
+| `tests/migration/concurrency.sh` (12 parallel sessions per case) | 9/9 passed |
+| `npx tsc --noEmit` / `npx expo export -p web` | clean / built |
+| 0016 applied to production (`payment_flow`); before it: 2 real profiles, 0 real jobs, all payment rows demo | success |
+| Client commit `095f71b` promoted to production (`dpl_Csv9Czi6kmPmd93ihqYLTbyirhnN`) right after the migration | deployed |
+| `tests/security/negative-auth.mjs` against production (synthetic demo pairs) | 86/86 passed (3 old tests rewritten for the confirmed-funding model, 5 added) |
+
+Defects D1–D8 are addressed in code. D1–D5 and D7 are covered by the tests above; D6 (matching) by payments.sql N1–N13.
+
+### Not done yet (session ended at the owner's request)
+
+- WhatsApp `paisa` command change is in `supabase/functions/_shared/bot.ts` but the `whatsapp-bridge` and `whatsapp-webhook` functions were **not redeployed**; production still sends the old wording.
+- The SQL suites were not rerun on production itself (only locally); the HTTP suite was run on production.
+- Playwright weak-network tests (offline, throttled, lost response), the manual Urdu RTL/screen-reader pass and contrast checks: not run.
+- README, REPORT.md, demo walkthrough and SECURITY_REMEDIATION.md not yet updated for the new payment states.
+- Demo video link in REPORT.md is still a placeholder.
