@@ -1,3 +1,4 @@
+import { clearCaches } from './net';
 import { supabase } from './supabase';
 import type { Agent, AdminOverview, Job, JobPayment, NearbyJob, Payout, PaymentConfig, PayoutMethod, Profile, Role, WorkerMatch } from './types';
 
@@ -74,7 +75,8 @@ export async function updatePassword(password: string) {
   check(await supabase.auth.updateUser({ password }));
 }
 
-export const signOut = () => supabase.auth.signOut();
+// On a shared phone, signing out also removes this person's saved screens and drafts.
+export const signOut = async () => { await clearCaches(); return supabase.auth.signOut(); };
 
 /**
  * The signed-in user from the stored session, without a network round trip.

@@ -3,7 +3,7 @@
 //   jobs / کام        → open jobs in her city, each with a 6-letter code
 //   accept <code>     → take a job
 //   done <code>       → say the work is finished
-//   paisa / پیسے      → simulated payouts (amounts only, no reference numbers)
+//   paisa / پیسے      → payout status per job (amounts and state only, no reference numbers)
 //   stop / start      → turn WhatsApp updates off / on
 //   help / مدد        → menu
 import { admin, logMessage } from './whatsapp.ts';
@@ -22,7 +22,7 @@ export function normalizePhone(raw: string): string {
 
 const KNOWN = new Set(['stop', 'start', 'بند', 'چالو', 'jobs', 'job', 'kaam', 'kam', 'کام', 'accept', 'qubool', 'قبول',
   'done', 'mukammal', 'مکمل', 'paisa', 'paise', 'pay', 'payout', 'money', 'پیسے', 'رقم', 'help', 'مدد']);
-const PILOT = '\n\nپائلٹ: ایسکرو اور ادائیگیاں فرضی ہیں، کوئی اصل رقم نہیں۔\nPilot: escrow and payouts are simulated; no real money moves.';
+const PILOT = '\n\nپائلٹ: رقم کی تصدیق اور ادائیگیاں فرضی ہیں، کوئی اصل رقم نہیں۔\nPilot: payment confirmations and payouts are simulated; no real money moves.';
 
 const APP_URL = Deno.env.get('APP_URL') ?? 'https://taraqqi-e-niswan.vercel.app';
 const rs = (n: number) => 'Rs ' + n.toLocaleString('en-PK');
@@ -94,19 +94,31 @@ export async function handle(from: string, text: string, opts: { quietForStrange
   if (['done', 'mukammal', 'مکمل'].includes(cmd)) {
     if (!arg) return say('Write the code too, e.g. "done 3f9a2c".', me.id);
     const { data: job, error } = await db.rpc('wa_mark_done', { p_worker: me.id, p_code: arg });
-    if (error) return say('This code does not match a paid job of yours.', me.id);
-    return say(`شکریہ! "${job.title}" مکمل۔ گاہک کی تصدیق کے بعد آپ کی رقم تیار ہوگی۔\nThanks! We've asked the customer to confirm.` + PILOT, me.id);
+    if (error) return say('This code does not match a job of yours whose payment is confirmed.', me.id);
+    return say(`شکریہ! "${job.title}" مکمل۔ گاہک کے منظور کرنے کے بعد آپ کی ادائیگی بھیجی جائے گی۔\nThanks! We've asked the customer to approve payment.` + PILOT, me.id);
   }
 
   if (['paisa', 'paise', 'pay', 'payout', 'money', 'پیسے', 'رقم'].includes(cmd)) {
-    // No reference numbers on WhatsApp, and never an instruction to visit an agent.
-    const { data: ps } = await db.from('payouts').select('amount_pkr').eq('worker_id', me.id).eq('status', 'ready');
+    // No reference numbers on WhatsApp. Each payout says where it really is:
+    // approved is not sent, ready is not collected, and only a confirmed
+    // payout is called paid. Simulated ones say so on every line.
+    const { data: ps } = await db.from('payouts').select('amount_pkr, method, status, simulated')
+      .eq('worker_id', me.id).in('status', ['pending', 'ready', 'on_hold', 'paid', 'collected'])
+      .order('created_at', { ascending: false }).limit(5);
     if (!ps?.length) return say('ابھی کوئی ادائیگی نہیں۔ No payouts yet.' + PILOT, me.id);
-    const list = ps.map((p) => `• ${rs(p.amount_pkr)}`).join('\n');
+    const STATE: Record<string, string> = {
+      pending: 'منظور، ابھی بھیجی نہیں گئی / Approved, not sent yet',
+      ready: 'دکان پر وصولی کے لیے تیار / Ready to collect at a shop',
+      on_hold: 'شکایت کی وجہ سے روکی گئی / On hold (dispute)',
+      paid: 'والٹ میں ادا ہو گئی / Paid to wallet',
+      collected: 'وصول ہو گئی / Collected',
+    };
+    const list = ps.map((p) => `• ${rs(p.amount_pkr)}: ${STATE[p.status] ?? p.status}${p.simulated ? ' (فرضی / simulated)' : ''}`).join('\n');
+    const anySim = ps.some((p) => p.simulated);
     return say(
-      `فرضی ادائیگیاں / Simulated payouts:\n${list}\n\n` +
-      'کسی ایجنٹ کے پاس نہ جائیں، یہ اصل رقم نہیں ہے۔\n' +
-      'Do not go to an agent: this is not real money yet.' + PILOT, me.id);
+      `آپ کی ادائیگیاں / Your payouts:\n${list}\n\n` +
+      (anySim ? 'فرضی رقم کے لیے کسی دکان پر نہ جائیں، یہ اصل رقم نہیں ہے۔\nDo not go to a shop for a simulated payout: it is not real money.\n' : '') +
+      'تفصیل ایپ میں "رقم" پر دیکھیں۔ Details are in the app under "Money".' + PILOT, me.id);
   }
 
   return say(MENU, me.id);
