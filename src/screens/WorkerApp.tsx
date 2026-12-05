@@ -31,7 +31,7 @@ export default function WorkerApp({ profile, demo = false }: { profile: Profile;
   const readyShown = useCountUp(readySum);
 
   if (about) return <About onBack={() => setAbout(false)} />;
-  if (collect) return <Collect payout={collect} onBack={() => setCollect(null)} onChange={reload} demo={demo} />;
+  if (collect) return <Collect payout={collect} profile={profile} onBack={() => setCollect(null)} onChange={reload} demo={demo} />;
 
   const tabs: Tab<K>[] = [
     { key: 'home', label: t('گھر', 'Home'), icon: 'home' },

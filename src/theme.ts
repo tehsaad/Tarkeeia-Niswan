@@ -45,6 +45,12 @@ export const statusTone: Record<string, [string, string]> = {
   cancelled: [colors.neutralTint, colors.muted],
   ready: [colors.moneyTint, colors.moneyInk],
   collected: [colors.tint, colors.primaryDark],
+  paid: [colors.tint, colors.primaryDark],
+  pending: [colors.neutralTint, colors.ink],
+  on_hold: [colors.dangerTint, colors.dangerInk],
+  reported: [colors.moneyTint, colors.moneyInk],
+  held: [colors.tint, colors.primaryDark],
+  none: [colors.neutralTint, colors.ink],
 };
 
 export const rs = (n: number) => 'Rs ' + n.toLocaleString('en-US');

@@ -49,7 +49,12 @@ begin
     for i in 1..10 loop j := public.set_my_cnic('1'); end loop;
     res := res || array['C12 11th try in an hour is refused (refusals counted)', (j->>'reason' = 'limit')::text, j::text];
     perform set_config('role','none',true);
-    select profile_id into dm from private.demo_pairs limit 1;
+    -- A synthetic demo account, so the test does not depend on existing demo pairs.
+    dm := gen_random_uuid();
+    insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
+      ('00000000-0000-0000-0000-000000000000', dm, 'authenticated','authenticated','tn-cnic-dm@demo.tarkeeia.app','{"tn_demo":true}','{}',now(),now());
+    insert into public.profiles (id, role, full_name, city) values (dm, 'worker', 'Synthetic Demo', 'Lahore');
+    insert into private.demo_pairs (profile_id, pair, side) values (dm, gen_random_uuid(), 'worker');
     perform set_config('role','authenticated',true);
     perform set_config('request.jwt.claims', json_build_object('sub', dm, 'role','authenticated')::text, true);
     j := public.set_my_cnic('0000000000033');
