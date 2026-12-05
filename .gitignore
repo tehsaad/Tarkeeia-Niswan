@@ -42,3 +42,6 @@ yarn-error.*
 
 .env
 supabase/functions/deno.lock
+
+# Filled-in submission form (kept out of the public repo)
+docs/*_Submission.docx
