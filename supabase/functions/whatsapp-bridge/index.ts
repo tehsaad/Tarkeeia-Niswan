@@ -48,9 +48,10 @@ Deno.serve(async (req) => {
     if (typeof b.id !== 'string' || !UUID.test(b.id)) return json({ error: 'bad payload' }, 400);
     await db.rpc('bridge_ack', { p_id: b.id, p_ok: !!b.ok, p_error: b.error ? String(b.error) : null });
     if (b.ok) {
-      const { data: n } = await db.from('notifications').select('profile_id, body').eq('id', b.id).maybeSingle();
-      const { data: p } = n ? await db.from('profiles').select('phone').eq('id', n.profile_id).maybeSingle() : { data: null };
-      if (n && p?.phone) await logMessage('out', p.phone, n.body, n.profile_id);
+      const { data: n } = await db.from('notifications').select('profile_id, phone, body').eq('id', b.id).maybeSingle();
+      const { data: p } = n?.profile_id ? await db.from('profiles').select('phone').eq('id', n.profile_id).maybeSingle() : { data: null };
+      const to = n?.phone ?? p?.phone;
+      if (n && to) await logMessage('out', to, n.body, n.profile_id); // PIN texts are already blanked to "[PIN]"
     }
     return json({ ok: true });
   }

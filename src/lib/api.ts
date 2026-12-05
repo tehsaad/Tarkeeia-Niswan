@@ -30,6 +30,22 @@ export async function signUp(phone: string, pin: string) {
   }
 }
 
+// A PIN sent on WhatsApp (through the OpenClaw bridge). The `whatsapp-pin`
+// Edge Function checks it, then sets it as the account's password (creating the
+// account if this number is new), so the normal phone + PIN sign-in follows.
+export type PinSendResult = { ok: boolean; reason?: 'phone' | 'wait' | 'limit' };
+export async function sendWhatsAppPin(phone: string): Promise<PinSendResult> {
+  const { data, error } = await supabase.functions.invoke('whatsapp-pin', { body: { action: 'send', phone: normalizePhone(phone) } });
+  if (error) throw new Error(error.message);
+  return data as PinSendResult;
+}
+export async function signInWithWhatsAppPin(phone: string, pin: string) {
+  const { data, error } = await supabase.functions.invoke('whatsapp-pin', { body: { action: 'verify', phone: normalizePhone(phone), pin } });
+  if (error) throw new Error(error.message);
+  if (!data?.ok) throw new Error('WRONG_PIN');
+  await signIn(phone, pin);
+}
+
 // Email + password, for people who have an email address.
 const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 
