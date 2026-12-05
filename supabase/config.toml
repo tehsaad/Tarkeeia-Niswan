@@ -7,7 +7,3 @@ verify_jwt = false
 # Called by the notifications_send trigger (pg_net); it trusts only the row id and claims the row itself.
 [functions.whatsapp-notify]
 verify_jwt = false
-
-# Checks the caller itself (getUser) for every fill; "status" is public.
-[functions.voice-fill]
-verify_jwt = false

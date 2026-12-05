@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { VoiceHint } from './Mic';
-import { VoiceFormFill, type Values } from './VoiceForm';
-import { JOB_SCHEMA } from '../lib/voiceSchemas';
 import { View } from 'react-native';
 import { CATEGORY_LABELS, useLang } from '../i18n';
 import * as api from '../lib/api';
@@ -39,48 +37,22 @@ export default function PostJobForm({ city: defaultCity, category: initialCat, o
   ];
 
   const w = parseInt(wage, 10);
-  const current: Values = { title, description: desc, category: cat, city, wage_pkr: wage ? w : undefined, scheduled_on: day === 'any' ? undefined : day };
-
-  // Shared by the typed form and by "Yes, save" after speaking.
-  const save = async (v: Values) => {
-    const title = String(v.title ?? '').trim(), city = String(v.city ?? '').trim();
-    const wage = Math.round(Number(v.wage_pkr));
-    if (title.length < 3) throw new Error(t('کام کا مختصر نام لکھیں', 'Add a short title'));
-    if (!city) throw new Error(t('شہر لکھیں', 'Add the city'));
-    if (!(wage >= 100)) throw new Error(t('اجرت کم از کم 100 روپے ہو', 'Wage must be at least Rs 100'));
-    const category = CATEGORIES.includes(String(v.category)) ? String(v.category) : 'Other';
-    const sched = /^\d{4}-\d{2}-\d{2}$/.test(String(v.scheduled_on ?? '')) ? String(v.scheduled_on) : null;
-    await api.postJob({ title, description: String(v.description ?? '').trim(), category, city, wage_pkr: wage, scheduled_on: sched });
-    onPosted();
-  };
   const submit = async () => {
-    setErr(null); setBusy(true);
-    try { await save(current); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    setErr(null);
+    if (title.trim().length < 3) return setErr(t('کام کا مختصر نام لکھیں', 'Add a short title'));
+    if (!city.trim()) return setErr(t('شہر لکھیں', 'Add the city'));
+    if (!(w >= 100)) return setErr(t('اجرت کم از کم 100 روپے ہو', 'Wage must be at least Rs 100'));
+    setBusy(true);
+    try {
+      await api.postJob({ title: title.trim(), description: desc.trim(), category: cat, city: city.trim(), wage_pkr: w, scheduled_on: day === 'any' ? null : day });
+      onPosted();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
-  const fill = (v: Values) => {
-    if (v.title) setTitle(String(v.title));
-    if (v.description) setDesc(String(v.description));
-    if (CATEGORIES.includes(String(v.category))) setCat(String(v.category));
-    if (v.city) setCity(String(v.city));
-    if (v.wage_pkr) setWage(String(Math.round(Number(v.wage_pkr))));
-    if (v.scheduled_on) setDay(String(v.scheduled_on));
-  };
-  const dayLabel = (d: unknown) => days.find((x) => x.key === d)?.label
-    ?? new Date(String(d)).toLocaleDateString(t('ur-PK', 'en-GB'), { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <View style={{ gap: 14 }}>
       <Txt variant="display" size={24}>{t('نیا کام پوسٹ کریں', 'Post a job')}</Txt>
-      <VoiceFormFill form="job" schema={JOB_SCHEMA} current={current} context={{ city }} onFill={fill} onSave={save}
-        example={t('کل لاہور میں دس کرتوں کی سلائی، کپڑا کٹا ہوا ہے، چار ہزار روپے', 'Stitch 10 kurtas in Lahore tomorrow, cloth is cut, four thousand rupees')}
-        fields={[
-          { key: 'title', label: t('کام کا نام', 'Title'), required: () => true },
-          { key: 'category', label: t('قسم', 'Kind of work'), show: (v) => t(...(CATEGORY_LABELS[String(v)] ?? CATEGORY_LABELS.Other)) },
-          { key: 'description', label: t('تفصیل', 'Details') },
-          { key: 'city', label: t('شہر', 'City'), required: () => true },
-          { key: 'scheduled_on', label: t('دن', 'Day'), show: dayLabel },
-          { key: 'wage_pkr', label: t('اجرت', 'Wage'), show: (v) => rs(Number(v)), required: () => true },
-        ]} fallback={<VoiceHint />} />
+      <VoiceHint />
       <Chips options={CATEGORIES.map((c) => ({ key: c, label: t(...CATEGORY_LABELS[c]) }))} value={[cat]} onChange={(v) => setCat(v[0])} />
       <Field label={t('کام کا نام', 'Title')} placeholder={t('مثلاً: 5 جوڑوں کی سلائی', 'e.g. Stitch 5 suits')} value={title} onChangeText={setTitle} />
       <Field label={t('تفصیل', 'Details')} multiline value={desc} onChangeText={setDesc} />
