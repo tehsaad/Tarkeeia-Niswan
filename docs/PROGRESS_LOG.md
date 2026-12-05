@@ -75,11 +75,3 @@ Buyer (web, `BusinessApp` → `JobCard`) and worker (web, `WorkerApp` → `JobCa
 | `tests/security/negative-auth.mjs` against production (synthetic demo pairs) | 86/86 passed (3 old tests rewritten for the confirmed-funding model, 5 added) |
 
 Defects D1–D8 are addressed in code. D1–D5 and D7 are covered by the tests above; D6 (matching) by payments.sql N1–N13.
-
-### Not done yet (session ended at the owner's request)
-
-- WhatsApp `paisa` command change is in `supabase/functions/_shared/bot.ts` but the `whatsapp-bridge` and `whatsapp-webhook` functions were **not redeployed**; production still sends the old wording.
-- The SQL suites were not rerun on production itself (only locally); the HTTP suite was run on production.
-- Playwright weak-network tests (offline, throttled, lost response), the manual Urdu RTL/screen-reader pass and contrast checks: not run.
-- README, REPORT.md, demo walkthrough and SECURITY_REMEDIATION.md not yet updated for the new payment states.
-- Demo video link in REPORT.md is still a placeholder.
