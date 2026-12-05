@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { VoiceHint } from './Mic';
 import { View } from 'react-native';
 import { CATEGORY_LABELS, useLang } from '../i18n';
 import * as api from '../lib/api';
@@ -51,6 +52,7 @@ export default function PostJobForm({ city: defaultCity, category: initialCat, o
   return (
     <View style={{ gap: 14 }}>
       <Txt variant="display" size={24}>{t('نیا کام پوسٹ کریں', 'Post a job')}</Txt>
+      <VoiceHint />
       <Chips options={CATEGORIES.map((c) => ({ key: c, label: t(...CATEGORY_LABELS[c]) }))} value={[cat]} onChange={(v) => setCat(v[0])} />
       <Field label={t('کام کا نام', 'Title')} placeholder={t('مثلاً: 5 جوڑوں کی سلائی', 'e.g. Stitch 5 suits')} value={title} onChangeText={setTitle} />
       <Field label={t('تفصیل', 'Details')} multiline value={desc} onChangeText={setDesc} />

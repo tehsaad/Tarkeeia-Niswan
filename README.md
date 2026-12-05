@@ -42,7 +42,10 @@ If anything goes wrong, either side can report a problem and the money stays hel
 - **No password to remember**: sign in with a mobile number and a 6-digit PIN, and if she forgets it,
   **a new PIN arrives on WhatsApp**. Email sign-in is also offered.
 - **WhatsApp as a second way in**: find jobs (`کام`), accept, mark done and check money (`پیسے`) without the app.
-- **Voice**: collection steps are read aloud in Urdu.
+- **Speak instead of type**: every text box has a microphone button. Tap it and speak in Urdu (or English);
+  the words appear in the box. Spoken numbers become digits, so "صفر تین صفر صفر…" fills in a phone number and
+  "چار ہزار" fills in Rs 4000. PIN and password boxes have no microphone, because a PIN said aloud is not secret.
+- **Voice out**: collection steps are read aloud in Urdu.
 - **Large targets, strong contrast** (text colours checked to WCAG AA), one main action per screen.
 - **Works on a cheap phone** as a light web app. No install needed.
 
@@ -107,6 +110,17 @@ Job flow: `open → assigned → funded → completed → released` (or `dispute
 
 On Vercel, `vercel.json` already sets the build (`expo export -p web`, output `dist`). Add the two
 `EXPO_PUBLIC_SUPABASE_*` environment variables.
+
+## Voice typing: why, and what if it goes wrong
+
+- **Why:** for a woman who reads and writes slowly, typing a job title or her name is the hardest step. Speaking is not.
+- **How:** the browser's own speech recognition (Chrome, Edge, Safari). We record and store nothing; the browser
+  turns speech into text and the text goes into the box.
+- **If it mishears:** nothing is sent automatically. She sees the words, and can tap the mic to say them again or
+  correct them by typing.
+- **If it is slow, offline or not supported:** the app says so in Urdu, and typing works as always. Where the
+  browser has no speech recognition, the mic button is simply not shown.
+- **If it were removed:** she could still type. Voice makes the app usable by more people; it does not hold it up.
 
 ## Limits, honestly
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { VoiceHint } from '../components/Mic';
 import { ScrollView, View } from 'react-native';
 import { Bunting } from '../components/bunting';
 import { TryDemo } from '../components/Demo';
@@ -114,6 +115,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
           value={mode} onChange={(k) => { setMode(k as 'phone' | 'email'); setErr(null); setInfo(null); }} />
         {mode === 'phone' ? (
           <>
+            <VoiceHint />
             <Field label={t('موبائل نمبر (واٹس ایپ والا)', 'Mobile number (your WhatsApp)')} ltr keyboardType="phone-pad" placeholder="03XX XXXXXXX" value={phone} onChangeText={setPhone} />
             <View style={{ gap: 8 }}>
               <Field

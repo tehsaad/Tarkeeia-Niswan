@@ -1,8 +1,9 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator, Animated, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { LANGS, STATUS_LABELS, useLang } from '../i18n';
+import { MicButton, type MicStatus } from './Mic';
 import { usePressScale } from './motion';
 import { colors, fonts, statusTone } from '../theme';
 
@@ -84,21 +85,42 @@ export function Button({ title, onPress, variant = 'primary', busy, disabled, sm
 
 export function Field({ label, ltr, ...props }: TextInputProps & { label: string; ltr?: boolean }) {
   const { rtl } = useLang();
+  const [mic, setMic] = useState<MicStatus>(null);
   const latin = ltr || !rtl;
+  const kb = props.keyboardType ?? 'default';
+  // Every field can be spoken into, except secret ones (a PIN or password said aloud is not secret).
+  const canSpeak = !props.secureTextEntry && props.editable !== false && !!props.onChangeText;
   return (
     <View style={{ gap: 6 }}>
       <Txt variant="label">{label}</Txt>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor="#9A6A48"
-        style={{
-          minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card,
-          paddingHorizontal: 16, fontSize: 17, color: colors.ink,
-          fontFamily: latin ? fonts.latin : fonts.naskh,
-          textAlign: rtl ? 'right' : 'left', writingDirection: latin ? 'ltr' : 'rtl',
-        }}
-        {...props}
-      />
+      <View style={{
+        flexDirection: 'row', alignItems: props.multiline ? 'flex-start' : 'center',
+        minHeight: 52, borderRadius: 14, borderWidth: mic?.kind === 'listening' ? 2.5 : 1.5,
+        borderColor: mic?.kind === 'listening' ? colors.primary : colors.line, backgroundColor: colors.card, paddingEnd: canSpeak ? 4 : 0,
+      }}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor="#9A6A48"
+          style={{
+            flex: 1, minHeight: 48, paddingHorizontal: 16, fontSize: 17, color: colors.ink,
+            fontFamily: latin ? fonts.latin : fonts.naskh,
+            textAlign: rtl ? 'right' : 'left', writingDirection: latin ? 'ltr' : 'rtl',
+          }}
+          {...props}
+          onChangeText={(v) => { if (mic?.kind === 'error') setMic(null); props.onChangeText?.(v); }}
+        />
+        {canSpeak ? (
+          <View style={{ paddingTop: props.multiline ? 2 : 0 }}>
+            <MicButton value={String(props.value ?? '')} onChange={(v) => props.onChangeText?.(props.maxLength ? v.slice(0, props.maxLength) : v)} onStatus={setMic}
+              digits={/pad|numeric/.test(kb)} append={!!props.multiline} />
+          </View>
+        ) : null}
+      </View>
+      {mic ? (
+        <View accessibilityLiveRegion="polite">
+          <Txt size={15} bold={mic.kind === 'listening'} color={mic.kind === 'error' ? colors.dangerInk : colors.primary}>{mic.text}</Txt>
+        </View>
+      ) : null}
     </View>
   );
 }

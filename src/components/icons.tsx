@@ -18,7 +18,7 @@ export function HijabMark({ size = 40, stroke = colors.primary, fill = 'none', f
   );
 }
 
-type IconName = 'home' | 'briefcase' | 'cash' | 'user' | 'bell' | 'plus' | 'speaker' | 'pin' | 'back' | 'globe' | 'chart' | 'calendar' | 'logout' | 'info' | 'chat';
+type IconName = 'home' | 'briefcase' | 'cash' | 'user' | 'bell' | 'plus' | 'speaker' | 'pin' | 'back' | 'globe' | 'chart' | 'calendar' | 'logout' | 'info' | 'chat' | 'mic';
 
 export function Icon({ name, size = 24, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -38,6 +38,7 @@ export function Icon({ name, size = 24, color = colors.ink }: { name: IconName; 
       {name === 'calendar' && <><Rect x="3" y="5" width="18" height="16" rx="2" {...p} /><Path d="M3 10h18M8 3v4M16 3v4" {...p} /></>}
       {name === 'logout' && <Path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" {...p} />}
       {name === 'chat' && <Path d="M4 20l1.4-4.2A8 8 0 1 1 8.4 18.8L4 20zM9 10.5h.01M12 10.5h.01M15 10.5h.01" {...p} />}
+      {name === 'mic' && <><Rect x="9" y="3" width="6" height="11" rx="3" {...p} /><Path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7" {...p} /></>}
       {name === 'info' && <><Circle cx="12" cy="12" r="9" {...p} /><Path d="M12 11v6M12 7.5v.5" {...p} /></>}
     </Svg>
   );

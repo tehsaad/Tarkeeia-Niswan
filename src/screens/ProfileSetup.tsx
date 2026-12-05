@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Switch } from 'react-native';
 import { HijabMark } from '../components/icons';
+import { VoiceHint } from '../components/Mic';
 import { PhoneShell } from '../components/shell';
 import { Button, Chips, ErrorText, Field, Row, Segmented, Txt } from '../components/ui';
 import { CATEGORY_LABELS, useLang } from '../i18n';
@@ -45,6 +46,7 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
       <Txt variant="label">{t('میں ہوں…', 'I am…')}</Txt>
       <Segmented options={[{ key: 'worker', label: t('کارکن', 'A worker') }, { key: 'customer', label: t('گاہک', 'A customer') }]}
         value={role} onChange={(k) => setRole(k as 'worker' | 'customer')} />
+      <VoiceHint />
       <Field label={t('پورا نام', 'Full name')} value={name} onChangeText={setName} />
       <Field label={t('موبائل نمبر', 'Mobile number')} ltr keyboardType="phone-pad" placeholder="03XX XXXXXXX" value={phone} onChangeText={setPhone} />
       <Field label={t('شہر', 'City')} value={city} onChangeText={setCity} />
