@@ -15,13 +15,13 @@ accounts; no real user data and no real money were used, and no WhatsApp message
 | Profile field exposure | Fixed (column grants + `my_profile()`), tested |
 | Raw messages, PINs, payout references in logs | Fixed; existing rows scrubbed |
 | WhatsApp default and shared devices | Default off; partial (see risks) |
-| CNIC on demo users | Removed |
+| CNIC on demo users | Removed; real workers' full CNIC stored encrypted (0014) |
 | Simulated escrow/payout labelling | Labelled in UI, bot and notifications |
 | Atomic transitions, idempotency, disputes | Fixed, tested |
 | Demo isolation, expiry and cleanup | Fixed, tested; hourly job scheduled |
 | Secret scanning (all history) | Clean |
 | Dependency scanning | 3 moderate, build-time only (see risks) |
-| Negative authorization tests | 75/75 (HTTP), 27/27 (SQL) and the `_demo_pair` refusal check pass |
+| Negative authorization tests | 81/81 (HTTP), 27/27 + 14/14 (SQL) and the `_demo_pair` refusal check pass |
 
 ## Confirmed vulnerabilities and fixes
 
@@ -71,9 +71,32 @@ accounts; no real user data and no real money were used, and no WhatsApp message
 13. **WhatsApp was on by default.** *Fix:* off by default in the UI. The database forces it off for demo
     and unverified profiles. The switch is shown only to verified phone accounts.
 
+## Full CNIC storage (added after the remediation, migration 0014)
+
+Workers now give their full 13-digit CNIC, which cash collection against her own CNIC needs. How it is protected:
+- It is stored only in `private.identities`, a table the API cannot reach. It is encrypted with pgcrypto,
+  using a key generated inside the database and kept in Supabase Vault. A keyed hash makes sure one
+  CNIC can belong to only one account.
+- `profiles` keeps only the last 4 digits, copied by the server. Values sent by the app are ignored.
+- The worker sets it with `set_my_cnic()` and sees it masked (`my_cnic_masked()`). Once she is verified,
+  she cannot change it herself. There are 10 tries per hour; refusals count too, so nobody can quickly test
+  which CNICs are registered.
+- Only admins can see the full number (`admin_worker_cnic()`, "Show CNIC", which hides again after 30 s),
+  and every look is logged in `private.cnic_access_log`.
+- Demo accounts never store a CNIC. The CNIC field has no voice input, so the number is never sent to a
+  speech service.
+- Tests: `tests/security/cnic.sql` **14/14 pass** (format, server-copied last 4, masking, admin-only
+  reading, access log, encryption at rest, uniqueness, lock after verification, try limit, demo and anon
+  refusals). The HTTP suite gained 6 CNIC checks: **81/81 pass**. The profile form was tested end to end
+  in a browser with a throwaway account and a fake CNIC, and the account was deleted afterwards.
+- Remaining risk: the key is in the same project as the data, so anyone with database-owner access can
+  decrypt. Encryption protects backups, logs and accidental exposure, not a full project compromise.
+  Workers who signed up earlier have only the last 4 digits and are asked to add the full CNIC in their
+  profile.
+
 ## Affected files
 
-- `supabase/migrations/0011_security_hardening.sql`, `0012_cleanup_schedule_and_rename.sql`, `0013_demo_scope_helper.sql` (new, applied)
+- `supabase/migrations/0011_security_hardening.sql`, `0012_cleanup_schedule_and_rename.sql`, `0013_demo_scope_helper.sql`, `0014_full_cnic.sql` (new, applied)
 - `supabase/functions/whatsapp-pin`, `demo`, `whatsapp-bridge`, `whatsapp-notify`, `whatsapp-webhook`,
   `_shared/bot.ts`, `_shared/whatsapp.ts` (all deployed)
 - `src/lib/api.ts`, `src/lib/types.ts`, `src/screens/AuthScreen.tsx`, `ProfileSetup.tsx`, `ProfileTab.tsx`,

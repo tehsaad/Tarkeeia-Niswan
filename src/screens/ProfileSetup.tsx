@@ -6,7 +6,8 @@ import { PhoneShell } from '../components/shell';
 import { Button, Card, Chips, ErrorText, Field, Row, Segmented, Txt } from '../components/ui';
 import { Icon } from '../components/icons';
 import { CATEGORY_LABELS, useLang } from '../i18n';
-import { createProfile, formatPhone, signOut, verifiedPhone } from '../lib/api';
+import { createProfile, formatCnic, formatPhone, isCnic, setMyCnic, signOut, verifiedPhone } from '../lib/api';
+import { cnicError } from '../components/CnicField';
 import { CATEGORIES } from '../lib/types';
 import { colors } from '../theme';
 
@@ -21,7 +22,7 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
   useEffect(() => { verifiedPhone().then(setPhone).catch(() => setPhone(null)); }, []);
   const [city, setCity] = useState('');
   const [skills, setSkills] = useState<string[]>([]);
-  const [cnic4, setCnic4] = useState('');
+  const [cnic, setCnic] = useState('');
   const [wa, setWa] = useState(false); // WhatsApp updates are off until she turns them on
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,18 +30,20 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
   const save = async () => {
     setErr(null);
     if (!name.trim() || !city.trim()) return setErr(t('نام اور شہر ضروری ہیں', 'Name and city are required'));
-    if (role === 'worker' && !/^\d{4}$/.test(cnic4)) return setErr(t('شناختی کارڈ کے آخری 4 ہندسے لکھیں', 'Enter the last 4 digits of your CNIC'));
+    if (role === 'worker' && !isCnic(cnic)) return setErr(t('شناختی کارڈ کے پورے 13 ہندسے لکھیں', 'Enter all 13 digits of your CNIC'));
     if (role === 'customer' && business && !bizName.trim()) return setErr(t('کاروبار کا نام لکھیں', 'Enter the business name'));
     setBusy(true);
     try {
+      // The CNIC is checked and stored (encrypted) first, so a refusal leaves no half-made profile.
+      if (role === 'worker') await setMyCnic(cnic);
       await createProfile({
         role, full_name: name.trim(), city: city.trim(), skills: role === 'worker' ? skills : [],
-        cnic_last4: role === 'worker' ? cnic4 : null, whatsapp_opt_in: !!phone && wa, language: lang,
+        whatsapp_opt_in: !!phone && wa, language: lang,
         account_type: role === 'customer' && business ? 'business' : 'individual',
         business_name: role === 'customer' && business ? bizName.trim() : null,
       });
       onDone();
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { setErr(cnicError((e as Error).message, t) ?? (e as Error).message); } finally { setBusy(false); }
   };
 
   return (
@@ -68,7 +71,9 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
         <>
           <Txt variant="label">{t('آپ کے ہنر', 'Your skills')}</Txt>
           <Chips multi options={CATEGORIES.map((c) => ({ key: c, label: t(...CATEGORY_LABELS[c]) }))} value={skills} onChange={setSkills} />
-          <Field label={t('شناختی کارڈ کے آخری 4 ہندسے', 'Last 4 digits of your CNIC')} ltr keyboardType="number-pad" maxLength={4} value={cnic4} onChangeText={setCnic4} />
+          <Field label={t('شناختی کارڈ نمبر', 'CNIC number')} ltr noVoice keyboardType="number-pad" maxLength={15} placeholder="35202-1234567-1"
+            autoComplete="off" value={cnic} onChangeText={(v) => setCnic(formatCnic(v))} />
+          <Txt variant="small">{t('آپ کا شناختی کارڈ نمبر خفیہ (encrypted) رکھا جاتا ہے۔ گاہک صرف آپ کا نام دیکھتے ہیں؛ پورا نمبر صرف تصدیق کرنے والی ٹیم دیکھ سکتی ہے۔', 'Your CNIC is stored encrypted. Customers see only your name; only the verification team can see the full number.')}</Txt>
           <Txt variant="muted">{t('پائلٹ: ادائیگیاں ابھی فرضی ہیں۔ بعد میں رقم آپ کے شناختی کارڈ پر ایجنٹ سے ملے گی، بینک اکاؤنٹ کے بغیر۔', 'Pilot: payments are simulated for now. Later, pay will be collected with your own CNIC at an agent, with no bank account.')}</Txt>
         </>
       ) : (

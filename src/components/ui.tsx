@@ -83,13 +83,13 @@ export function Button({ title, onPress, variant = 'primary', busy, disabled, sm
   );
 }
 
-export function Field({ label, ltr, ...props }: TextInputProps & { label: string; ltr?: boolean }) {
+export function Field({ label, ltr, noVoice, ...props }: TextInputProps & { label: string; ltr?: boolean; noVoice?: boolean }) {
   const { rtl } = useLang();
   const [mic, setMic] = useState<MicStatus>(null);
   const latin = ltr || !rtl;
   const kb = props.keyboardType ?? 'default';
   // Every field can be spoken into, except secret ones (a PIN or password said aloud is not secret).
-  const canSpeak = !props.secureTextEntry && props.autoComplete !== 'one-time-code' && props.editable !== false && !!props.onChangeText;
+  const canSpeak = !noVoice && !props.secureTextEntry && props.autoComplete !== 'one-time-code' && props.editable !== false && !!props.onChangeText;
   return (
     <View style={{ gap: 6 }}>
       <Txt variant="label">{label}</Txt>

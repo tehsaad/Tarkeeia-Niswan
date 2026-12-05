@@ -197,6 +197,19 @@ await test('wrong PIN is refused without side effects', async () => {
 await test('demo switch refuses a non-demo/invalid token', async () => {
   const r = await call('/functions/v1/demo', { method: 'POST', token: 'not-a-jwt', body: { action: 'switch' } }); return (r.json?.ok === false) || show(r);
 });
+// Full CNIC (migration 0014): never stored for demo accounts, never readable by non-admins.
+await test('demo account cannot store a CNIC', async () => {
+  const r = await rpc('set_my_cnic', { p_cnic: '0000000000099' }, A.worker.token); return r.json?.reason === 'demo' || show(r);
+});
+await test('anon cannot call set_my_cnic', async () => denied(await rpc('set_my_cnic', { p_cnic: '0000000000099' })) || 'allowed');
+await test('non-admin cannot read a full CNIC', async () => {
+  const r = await rpc('admin_worker_cnic', { p_worker: A.worker.id }, A.business.token); return failed(r) || show(r);
+});
+await test('anon cannot read a full CNIC', async () => denied(await rpc('admin_worker_cnic', { p_worker: A.worker.id })) || 'allowed');
+await test('identities table is not exposed over the API', async () => failed(await rest('identities', '?select=*', { token: A.worker.token })) || 'readable');
+await test('demo profile has no CNIC digits', async () => {
+  const r = await rpc('my_profile', {}, A.worker.token); return (r.json?.[0] && r.json[0].cnic_last4 === null) || show(r);
+});
 await test('bridge refuses requests without its key', async () => {
   const r = await call('/functions/v1/whatsapp-bridge', { method: 'POST', body: { action: 'outbox' }, headers: { 'x-bridge-key': 'x'.repeat(30) } }); return r.status === 401 || show(r);
 });

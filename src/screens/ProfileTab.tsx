@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { HijabMark, Icon } from '../components/icons';
+import { MyCnic } from '../components/CnicField';
 import { Button, Card, ErrorText, LangPicker, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
 import * as api from '../lib/api';
@@ -26,7 +27,10 @@ export default function ProfileTab({ profile, onAbout }: { profile: Profile; onA
           <Txt variant="num" size={16}>{api.formatPhone(profile.phone)}{profile.phone_verified ? '' : t(' (تصدیق باقی)', ' (not verified)')}</Txt>
         ) : null}
         {profile.role === 'worker' ? (
-          <Txt variant="muted">{profile.verified ? t('تصدیق شدہ کارکن', 'Verified worker') : t('تصدیق باقی ہے', 'Verification pending')}{profile.cnic_last4 ? ` · CNIC ••••${profile.cnic_last4}` : ''}</Txt>
+          <>
+            <Txt variant="muted">{profile.verified ? t('تصدیق شدہ کارکن', 'Verified worker') : t('تصدیق باقی ہے', 'Verification pending')}</Txt>
+            <MyCnic t={t} />
+          </>
         ) : null}
       </Card>
       {profile.phone_verified ? <Card>

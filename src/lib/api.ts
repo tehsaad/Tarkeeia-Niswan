@@ -86,14 +86,29 @@ export async function getMyProfile(): Promise<Profile | null> {
 }
 
 export async function createProfile(p: {
-  role: Role; full_name: string; city: string; skills: string[]; cnic_last4: string | null;
+  role: Role; full_name: string; city: string; skills: string[];
   whatsapp_opt_in: boolean; language: string; account_type: 'individual' | 'business'; business_name: string | null;
 }) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error('Not signed in');
-  // The phone number is set by the server from the WhatsApp-verified sign-in.
+  // The phone number and CNIC digits are set by the server, never sent from here.
   check(await supabase.from('profiles').insert({ id: u.user.id, ...p }));
 }
+
+// Full CNIC (workers). Stored encrypted on the server; the app only ever gets
+// the last 4 digits or a masked copy back. Admins can read it to verify.
+export const formatCnic = (raw: string) => {
+  const d = raw.replace(/\D/g, '').slice(0, 13);
+  return d.length > 12 ? `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}` : d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+};
+export const isCnic = (v: string) => /^\d{13}$/.test(v.replace(/\D/g, ''));
+export async function setMyCnic(cnic: string): Promise<string> {
+  const r = check(await supabase.rpc('set_my_cnic', { p_cnic: cnic.replace(/\D/g, '') })) as { ok: boolean; reason?: string; last4?: string };
+  if (!r.ok) throw new Error('CNIC_' + (r.reason ?? 'error'));
+  return r.last4!;
+}
+export const myCnicMasked = async () => (check(await supabase.rpc('my_cnic_masked')) as string | null) ?? null;
+export const adminWorkerCnic = async (id: string) => (await rpc('admin_worker_cnic', { p_worker: id })) as string | null;
 
 export async function setWhatsAppOptIn(id: string, on: boolean) {
   check(await supabase.from('profiles').update({ whatsapp_opt_in: on }).eq('id', id));

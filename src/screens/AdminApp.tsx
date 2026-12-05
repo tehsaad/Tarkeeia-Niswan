@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { DashShell, Tab } from '../components/shell';
 import { Button, Card, ErrorText, Pill, Row, Stat, Txt } from '../components/ui';
@@ -101,6 +101,7 @@ export default function AdminApp({ profile }: { profile: Profile }) {
               <Txt variant="muted">{w.city ?? ''}{w.cnic_last4 ? ` · CNIC ••••${w.cnic_last4}` : ''} · {date(w.created_at)}</Txt>
               <Txt size={15}>{w.skills.map((s) => t(...(CATEGORY_LABELS[s] ?? [s, s]))).join('، ')}</Txt>
             </View>
+            <AdminCnic id={w.id} t={t} />
             <Button small title={t('تصدیق کریں', 'Verify')} busy={busy === 'v' + w.id} onPress={act('v' + w.id, () => api.adminVerifyWorker(w.id))} />
           </Row>
         </Card>
@@ -133,4 +134,14 @@ export default function AdminApp({ profile }: { profile: Profile }) {
       {body}
     </DashShell>
   );
+}
+
+// Full CNIC on request only. Each look is logged on the server, and it hides again after 30 s.
+function AdminCnic({ id, t }: { id: string; t: (ur: string, en: string) => string }) {
+  const [cnic, setCnic] = useState<string | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!cnic) return; const h = setTimeout(() => setCnic(undefined), 30000); return () => clearTimeout(h); }, [cnic]);
+  if (cnic !== undefined) return <Txt variant="num" size={15}>{cnic ?? t('شناختی کارڈ درج نہیں', 'No CNIC on file')}</Txt>;
+  return <Button small variant="outline" title={t('شناختی کارڈ دیکھیں', 'Show CNIC')} busy={busy}
+    onPress={async () => { setBusy(true); try { setCnic(await api.adminWorkerCnic(id)); } finally { setBusy(false); } }} />;
 }
