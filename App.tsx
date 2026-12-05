@@ -9,7 +9,7 @@ import { ActivityIndicator, Platform, SafeAreaView, View } from 'react-native';
 import { Txt } from './src/components/ui';
 import { LangProvider, useLang } from './src/i18n';
 import { DemoBar } from './src/components/Demo';
-import { getMyProfile, isDemoEmail, startDemo } from './src/lib/api';
+import { getMyProfile, isDemoEmail, isDemoTab, markDemoTab, startDemo } from './src/lib/api';
 import { isConfigured, supabase } from './src/lib/supabase';
 import type { Profile } from './src/lib/types';
 import About from './src/screens/About';
@@ -73,10 +73,17 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
         const s = data.session;
         if (!s || !isDemoEmail(s.user.email) || !s.user.email?.includes(`-${want}@`)) {
           try { await startDemo(want); setReady(true); return; } catch { /* fall back to the home page */ }
-        }
+        } else markDemoTab();
       }
-      setSession(data.session);
-      if (data.session) await loadProfile();
+      let s = data.session;
+      // A demo left over from an earlier visit is dropped, so the link always
+      // opens the home page. Reloading the tab that runs the demo keeps it.
+      if (Platform.OS === 'web' && s && isDemoEmail(s.user.email) && !isDemoTab()) {
+        await supabase.auth.signOut({ scope: 'local' });
+        s = null;
+      }
+      setSession(s);
+      if (s) await loadProfile();
       setReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {

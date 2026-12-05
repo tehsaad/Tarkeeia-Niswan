@@ -37,7 +37,12 @@ async function demoCall(body: Record<string, string>) {
   const { data, error } = await supabase.functions.invoke('demo', { body });
   if (error || !data?.ok) throw new Error(data?.reason === 'busy' ? 'DEMO_BUSY' : 'DEMO_FAILED');
   check(await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
+  markDemoTab();
 }
+/** A demo carries on only in the tab it was opened in (reloads included). */
+const DEMO_TAB = 'tn.demoTab';
+export function markDemoTab() { try { globalThis.sessionStorage?.setItem(DEMO_TAB, '1'); } catch { /* not web */ } }
+export function isDemoTab() { try { return globalThis.sessionStorage?.getItem(DEMO_TAB) === '1'; } catch { return true; } }
 export const startDemo = (side: DemoSide) => demoCall({ action: 'start', side });
 /** Wakes the demo service in the background so "Try" opens quickly. */
 export const warmDemo = () => { supabase.functions.invoke('demo', { body: { action: 'warm' } }).catch(() => {}); };
