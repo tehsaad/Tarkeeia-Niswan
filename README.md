@@ -45,6 +45,9 @@ If anything goes wrong, either side can report a problem and the money stays hel
 - **Speak instead of type**: every text box has a microphone button. Tap it and speak in Urdu (or English);
   the words appear in the box. Spoken numbers become digits, so "صفر تین صفر صفر…" fills in a phone number and
   "چار ہزار" fills in Rs 4000. PIN and password boxes have no microphone, because a PIN said aloud is not secret.
+- **Fill a whole form in one go by speaking**: on *Post a job* and *Set up your profile*, one big mic records
+  her, an n8n workflow (Gemini) turns the recording into the form's fields using the form's schema, and the app
+  asks "Is this right?", reads it aloud if she wants, and saves to the database **only when she taps Yes**.
 - **Voice out**: collection steps are read aloud in Urdu.
 - **Large targets, strong contrast** (text colours checked to WCAG AA), one main action per screen.
 - **Works on a cheap phone** as a light web app. No install needed.
@@ -93,6 +96,7 @@ jobs, real users never see them, and **nothing a demo account does is ever sent 
 - **Backend:** Supabase: Postgres with row-level security, Auth, and Edge Functions (Deno).
   - `supabase/migrations/`: schema, job flow functions, roles, WhatsApp queue, PINs, demo mode.
   - `supabase/functions/demo`: no-sign-up demo accounts.
+  - `supabase/functions/voice-fill`: whole-form voice filling through n8n.
   - `supabase/functions/whatsapp-pin`: WhatsApp PIN sign-in.
   - `supabase/functions/whatsapp-bridge`: the link to OpenClaw (incoming messages, outgoing queue).
   - `supabase/functions/whatsapp-webhook`, `whatsapp-notify`: the same bot over Meta's Cloud API, if we ever pay for it.
@@ -120,6 +124,11 @@ On Vercel, `vercel.json` already sets the build (`expo export -p web`, output `d
   correct them by typing.
 - **If it is slow, offline or not supported:** the app says so in Urdu, and typing works as always. Where the
   browser has no speech recognition, the mic button is simply not shown.
+- **Whole-form filling (n8n):** the app sends the recording and the form's JSON schema to the `voice-fill` Edge
+  Function (signed-in users only, 30 calls an hour), which passes them to our n8n workflow. n8n only suggests
+  values and never touches the database; the insert runs under her own login and row-level security after she
+  confirms. Setup and the exact n8n prompt: [docs/N8N_VOICE_SETUP.md](docs/N8N_VOICE_SETUP.md). Until n8n is
+  connected the big mic is hidden and the per-box mics still work.
 - **If it were removed:** she could still type. Voice makes the app usable by more people; it does not hold it up.
 
 ## Limits, honestly
