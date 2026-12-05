@@ -14,7 +14,7 @@ const FACE = 'M60 34c-14 0-22 12-22 28 0 18 10 32 22 32s22-14 22-32c0-16-8-28-22
 function HeroArt() {
   const { t } = useLang();
   return (
-    <Svg width={320} height={390} viewBox="0 0 360 440" accessibilityLabel={t('حجاب میں تین خواتین کے خاکے، چہرے کے بغیر', 'Three women in hijab, drawn without faces')}>
+    <Svg width={338} height={390} viewBox="0 0 380 440" accessibilityLabel={t('حجاب میں تین خواتین کے خاکے، چہرے کے بغیر', 'Three women in hijab, drawn without faces')}>
       <Circle cx="200" cy="210" r="170" fill={colors.bright} />
       <Circle cx="200" cy="210" r="150" fill="none" stroke={colors.money} strokeWidth={6} strokeDasharray="2 14" strokeLinecap="round" />
       <G transform="translate(10 150) scale(1.1)"><Path d={HIJAB} fill={colors.bg} stroke={colors.line} strokeWidth={4} /><Path d={FACE} fill={colors.tint} stroke={colors.line} strokeWidth={4} /></G>
