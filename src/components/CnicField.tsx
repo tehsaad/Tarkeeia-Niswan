@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api';
-import { supabase } from '../lib/supabase';
 import { Button, ErrorText, Field, Txt } from './ui';
 
 type T = (ur: string, en: string) => string;
@@ -25,7 +24,7 @@ export function MyCnic({ t, onSaved }: { t: T; onSaved?: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [demo, setDemo] = useState(false);
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setDemo(api.isDemoEmail(data.user?.email)));
+    api.currentUser().then((u) => setDemo(api.isDemoEmail(u?.email)));
     api.myCnicMasked().then(setMasked).catch(() => setMasked(null));
   }, []);
   if (masked === undefined) return null;

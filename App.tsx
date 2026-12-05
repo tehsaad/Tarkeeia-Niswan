@@ -32,11 +32,15 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
+  const [fontsReady] = useFonts({
     NotoNastaliqUrdu_700Bold, NotoNaskhArabic_400Regular, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold,
     Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold,
   });
-  return <LangProvider><Root fontsLoaded={fontsLoaded} /></LangProvider>;
+  // Never hold the page back for fonts for more than a moment: after 1.5 s the
+  // text shows in a system font and switches when the web fonts arrive.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const h = setTimeout(() => setWaited(true), 1500); return () => clearTimeout(h); }, []);
+  return <LangProvider><Root fontsLoaded={fontsReady || waited} /></LangProvider>;
 }
 
 function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
@@ -45,6 +49,7 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const [openingDemo, setOpeningDemo] = useState(false);
   const [screen, setScreen] = useState<'landing' | 'auth' | 'about'>(Platform.OS === 'web' ? 'landing' : 'auth');
 
   const loadProfile = useCallback(async () => {
@@ -54,18 +59,15 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   useEffect(() => {
     if (!isConfigured) { setReady(true); return; }
     supabase.auth.getSession().then(async ({ data }) => {
-      // A link such as ?demo=worker or ?demo=business opens a demo straight away.
-      // With no link at all, a first-time visitor goes straight into the worker demo:
-      // no sign-in screen. ?signin opens the sign-in page for real accounts, and
-      // "Exit demo" leads to the home page without starting a new demo.
+      // A plain visit opens the home page. A link such as ?demo=worker or
+      // ?demo=business opens a demo straight away; ?signin opens the sign-in page.
       const q = Platform.OS === 'web' ? new URLSearchParams(window.location.search) : null;
       if (q?.has('signin')) {
         window.history.replaceState(null, '', window.location.pathname);
-        sessionStorage.setItem('tn.noauto', '1');
         setScreen('auth');
       }
-      let want = q?.get('demo') ?? null;
-      if (!want && Platform.OS === 'web' && !data.session && !q?.has('signin') && !sessionStorage.getItem('tn.noauto')) want = 'worker';
+      const want = q?.get('demo') ?? null;
+      if (want) setOpeningDemo(true);
       if (want === 'worker' || want === 'business') {
         window.history.replaceState(null, '', window.location.pathname);
         const s = data.session;
@@ -96,7 +98,7 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   else if (!ready || !fontsLoaded) body = (
     <View style={{ marginTop: 80, alignItems: 'center', gap: 14, paddingHorizontal: 24 }}>
       <ActivityIndicator color={colors.primary} size="large" />
-      {fontsLoaded ? <Txt center variant="muted">{t('آپ کے لیے نمونہ کھل رہا ہے… نہ اکاؤنٹ، نہ پاس ورڈ۔', 'Opening a demo for you… no account, no password.')}</Txt> : null}
+      {fontsLoaded && openingDemo ? <Txt center variant="muted">{t('آپ کے لیے نمونہ کھل رہا ہے… نہ اکاؤنٹ، نہ پاس ورڈ۔', 'Opening a demo for you… no account, no password.')}</Txt> : null}
     </View>
   );
   else if (!session) {

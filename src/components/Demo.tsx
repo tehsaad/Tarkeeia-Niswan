@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLang } from '../i18n';
-import { Platform } from 'react-native';
 import { signOut, startDemo, switchDemoSide, type DemoSide } from '../lib/api';
 import type { Profile } from '../lib/types';
 import { colors } from '../theme';
@@ -45,6 +44,15 @@ export function TryDemo({ dark, compact }: { dark?: boolean; compact?: boolean }
   );
 }
 
+/** One "Try as …" button that shows it is working while the demo opens. */
+export function DemoButton({ side, variant, title, style }: {
+  side: DemoSide; variant: 'money' | 'dark'; title: string; style?: object;
+}) {
+  const [busy, setBusy] = useState(false);
+  return <Button variant={variant} title={title} busy={busy} disabled={busy} style={style}
+    onPress={async () => { setBusy(true); try { await startDemo(side); } catch { setBusy(false); } }} />;
+}
+
 /** Shown on top of every screen in a demo: who you are, and a switch to the other side. */
 export function DemoBar({ profile }: { profile: Profile }) {
   const { t, lang, setLang } = useLang();
@@ -70,7 +78,6 @@ export function DemoBar({ profile }: { profile: Profile }) {
           <Button small variant="outline" title={lang === 'en' ? 'اردو' : 'English'} onPress={() => setLang(lang === 'en' ? 'ur' : 'en')} />
           <Pressable accessibilityRole="button" onPress={() => {
             // Go to the home page, and do not open a new demo by itself.
-            if (Platform.OS === 'web') sessionStorage.setItem('tn.noauto', '1');
             signOut();
           }} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
             <Txt bold size={15} color={colors.ink} style={{ textDecorationLine: 'underline' }}>{t('ختم کریں', 'Exit demo')}</Txt>

@@ -1,9 +1,10 @@
+import { useEffect } from 'react';
+import { warmDemo } from '../lib/api';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { HijabMark } from '../components/icons';
 import { Bunting } from '../components/bunting';
-import { startDemo } from '../lib/api';
-import { TryDemo } from '../components/Demo';
+import { DemoButton, TryDemo } from '../components/Demo';
 import { Enter, Float, GrowBar, HoverLift, Reveal } from '../components/motion';
 import { Button, LangPicker, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
@@ -36,6 +37,7 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
   const { t } = useLang();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
+  useEffect(() => { warmDemo(); }, []);
   const steps = [
     [t('گاہک کام پوسٹ کرتا ہے', 'The customer posts a job'), t('کام، جگہ، دن اور اجرت لکھیں۔ قریبی کارکنوں کو اطلاع جاتی ہے۔', 'Work, place, day and wage. Nearby workers are told.')],
     [t('کارکن قبول کرتی ہے', 'A worker accepts'), t('ایپ یا واٹس ایپ پر ایک پیغام سے کام لے لیں۔', 'One tap in the app, or one WhatsApp message.')],
@@ -92,14 +94,14 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
         <View style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 24, padding: 28, gap: 10 }}>
           <Txt variant="display" size={26} color="#fff">{t('کارکن خواتین کے لیے', 'For women workers')}</Txt>
           {[t('اپنے شہر اور ہنر کے مطابق کام', 'Work that matches your city and skills'), t('کام سے پہلے رقم محفوظ (پائلٹ میں فرضی)', 'Money held before you start (simulated in the pilot)'), t('شناختی کارڈ پر نقد وصولی، بینک اکاؤنٹ کے بغیر (منصوبہ)', 'Cash against your CNIC, no bank account needed (planned)'), t('واٹس ایپ پر بھی کام قبول کریں', 'Accept jobs on WhatsApp too')].map((s) => <Txt key={s} color="#fff">• {s}</Txt>)}
-          <Button variant="money" title={t('کارکن بن کر دیکھیں', 'Try as a worker')} onPress={() => startDemo('worker').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
+          <DemoButton side="worker" variant="money" title={t('کارکن بن کر دیکھیں', 'Try as a worker')} style={{ alignSelf: 'flex-start' }} />
         </View>
         </HoverLift></Reveal>
         <Reveal delay={wide ? 160 : 0} style={{ flex: 1 }}><HoverLift style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: 24, padding: 28, gap: 10, borderWidth: 1.5, borderColor: colors.hair }}>
           <Txt variant="display" size={26}>{t('گھروں اور کاروباروں کے لیے', 'For homes and businesses')}</Txt>
           {[t('تصدیق شدہ کارکن، آپ کے علاقے میں', 'Verified workers near you'), t('رقم تب جاری ہو جب آپ مطمئن ہوں (پائلٹ میں فرضی)', 'Pay is released when you are satisfied (simulated in the pilot)'), t('کئی کارکنوں کی ایک ساتھ بکنگ اور ماہانہ رسید', 'Book several workers at once, with monthly bills'), t('مسئلہ ہو تو ہماری ٹیم فیصلہ کرتی ہے', 'If there is a problem, our team decides')].map((s) => <Txt key={s}>• {s}</Txt>)}
-          <Button variant="dark" title={t('کاروبار بن کر دیکھیں', 'Try as a business')} onPress={() => startDemo('business').catch(() => {})} style={{ alignSelf: 'flex-start' }} />
+          <DemoButton side="business" variant="dark" title={t('کاروبار بن کر دیکھیں', 'Try as a business')} style={{ alignSelf: 'flex-start' }} />
         </View>
         </HoverLift></Reveal>
       </View>

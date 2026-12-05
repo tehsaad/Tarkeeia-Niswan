@@ -76,7 +76,9 @@ jobs, real users never see them, and **nothing a demo account does is ever sent 
 
 ## Respect for her data
 
-- Only the **last 4 digits** of the CNIC are kept. The full number stays with the licensed payout partner.
+- The worker's **full CNIC is stored encrypted** (pgcrypto, key in Supabase Vault) in a table the API cannot reach.
+  Profiles show only the last 4 digits; only an admin can see the whole number, and every look is logged.
+  Demo accounts never store one.
 - PINs are stored only as salted hashes by Supabase Auth. WhatsApp PINs are hashed, expire in 10 minutes,
   allow 5 tries, and their message text is blanked once sent.
 - **Row-level security** on every table: people see only their own jobs and payouts, and only the other

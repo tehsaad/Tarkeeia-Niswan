@@ -1,19 +1,23 @@
 // "Try it now" without signing up.
 //   POST {action: "start", side: "worker" | "business"}
-//     Makes a fresh pair of demo accounts (a woman worker and a small business
+//     Hands out a private pair of demo accounts (a woman worker and a small business
 //     in Lahore), gives them a little history, and returns a session for the
 //     chosen side: {ok, access_token, refresh_token}.
+//   POST {action: "warm"}     wakes the function up; does nothing else
 //   POST {action: "switch"}   with the visitor's own Authorization header
 //     Returns a session for the other side of the same pair.
 // Demo accounts have no password, phone or CNIC, and are deleted after 24 hours. Their jobs are seen only
 // by their own pair, and nothing they do is ever sent on WhatsApp
-// (migrations 0010, 0011). At most 150 pairs are made per hour.
+// (migrations 0010, 0011). At most 150 pairs are handed out per hour.
+// For speed, a few pairs are made ahead of time (migration 0015): "start" claims
+// one at once and tops the pool up in the background.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400', // browsers skip the pre-check on later clicks
 };
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -23,6 +27,7 @@ const admin = () =>
 
 const CITY = 'Lahore';
 const MAX_PER_HOUR = 150;
+const POOL = 4;
 
 /** A session for this account, made from a one-time magic-link token (no email is sent). */
 async function sessionFor(email: string) {
@@ -43,6 +48,49 @@ async function makeUser(email: string) {
   return data.user.id;
 }
 
+const emailFor = (pair: string, side: 'worker' | 'business') => `demo-${pair.slice(0, 8)}-${side}@demo.tarkeeia.app`;
+
+/** Makes one demo pair (a worker and a business with a little history). Returns its pair id. */
+async function makePair(claimed: boolean): Promise<string> {
+  const db = admin();
+  const pair = crypto.randomUUID();
+  const [wid, bid] = await Promise.all([makeUser(emailFor(pair, 'worker')), makeUser(emailFor(pair, 'business'))]);
+  try {
+    // Demo accounts have no phone number and no CNIC, and are never messaged.
+    const { error: pe } = await db.from('profiles').insert([
+      { id: wid, role: 'worker', account_type: 'individual', business_name: null, full_name: 'Ayesha Bibi (demo)', city: CITY,
+        skills: ['Tailoring', 'Cooking', 'Other'], cnic_last4: null, language: 'ur', verified: true, whatsapp_opt_in: false },
+      { id: bid, role: 'customer', account_type: 'business', business_name: 'Noor Sweets (demo)', full_name: 'Bilal Ahmed (demo)',
+        city: CITY, skills: [], cnic_last4: null, language: 'ur', verified: false, whatsapp_opt_in: false },
+    ]);
+    if (pe) throw new Error(pe.message);
+    const { error: se } = await db.rpc('demo_seed', { p_pair: pair, p_worker: wid, p_business: bid, p_city: CITY, p_claimed: claimed });
+    if (se) throw new Error(se.message);
+  } catch (e) {
+    // Do not leave half-made accounts behind.
+    await Promise.all([db.auth.admin.deleteUser(wid), db.auth.admin.deleteUser(bid)]);
+    throw e;
+  }
+  return pair;
+}
+
+/** Clears expired demo accounts and keeps a few ready pairs in the pool. */
+async function refill() {
+  const db = admin();
+  await db.rpc('demo_cleanup', { p_hours: 24 });
+  const { data: n } = await db.rpc('demo_pool_size');
+  const missing = Math.min(2, POOL - ((n as number | null) ?? 0));
+  for (let i = 0; i < missing; i++) await makePair(false);
+}
+
+/** Runs work after the reply has been sent. */
+function background(p: Promise<unknown>) {
+  const run = p.catch((e) => console.error('demo refill:', (e as Error).message));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(run);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'method not allowed' }, 405);
@@ -50,35 +98,20 @@ Deno.serve(async (req) => {
   const db = admin();
 
   try {
+    // The home page calls this when it opens, so the function is awake by the time someone taps "Try".
+    if (b.action === 'warm') return reply({ ok: true });
+
     if (b.action === 'start') {
       const side = b.side === 'business' ? 'business' : 'worker';
-      // Demo accounts last 24 hours; clear out expired ones first.
-      await db.rpc('demo_cleanup', { p_hours: 24 });
       const { data: recent } = await db.rpc('demo_recent');
       if ((recent ?? 0) >= MAX_PER_HOUR) return reply({ ok: false, reason: 'busy' });
 
-      const pair = crypto.randomUUID();
-      const tag = pair.slice(0, 8);
-      const wEmail = `demo-${tag}-worker@demo.tarkeeia.app`;
-      const bEmail = `demo-${tag}-business@demo.tarkeeia.app`;
-      const [wid, bid] = await Promise.all([makeUser(wEmail), makeUser(bEmail)]);
-      try {
-        // Demo accounts have no phone number and no CNIC, and are never messaged.
-        const { error: pe } = await db.from('profiles').insert([
-          { id: wid, role: 'worker', account_type: 'individual', business_name: null, full_name: 'Ayesha Bibi (demo)', city: CITY,
-            skills: ['Tailoring', 'Cooking', 'Other'], cnic_last4: null, language: 'ur', verified: true, whatsapp_opt_in: false },
-          { id: bid, role: 'customer', account_type: 'business', business_name: 'Noor Sweets (demo)', full_name: 'Bilal Ahmed (demo)',
-            city: CITY, skills: [], cnic_last4: null, language: 'ur', verified: false, whatsapp_opt_in: false },
-        ]);
-        if (pe) throw new Error(pe.message);
-        const { error: se } = await db.rpc('demo_seed', { p_pair: pair, p_worker: wid, p_business: bid, p_city: CITY });
-        if (se) throw new Error(se.message);
-      } catch (e) {
-        // Do not leave half-made accounts behind.
-        await Promise.all([db.auth.admin.deleteUser(wid), db.auth.admin.deleteUser(bid)]);
-        throw e;
-      }
-      return reply({ ok: true, ...(await sessionFor(side === 'worker' ? wEmail : bEmail)) });
+      // A ready pair from the pool, or a new one made now if the pool is empty.
+      const { data: claimed } = await db.rpc('demo_claim');
+      const pair = (claimed as string | null) ?? (await makePair(true));
+      const session = await sessionFor(emailFor(pair, side));
+      background(refill()); // top up the pool only after the visitor's session is ready
+      return reply({ ok: true, ...session });
     }
 
     if (b.action === 'switch') {

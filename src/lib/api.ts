@@ -39,6 +39,8 @@ async function demoCall(body: Record<string, string>) {
   check(await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
 }
 export const startDemo = (side: DemoSide) => demoCall({ action: 'start', side });
+/** Wakes the demo service in the background so "Try" opens quickly. */
+export const warmDemo = () => { supabase.functions.invoke('demo', { body: { action: 'warm' } }).catch(() => {}); };
 export const switchDemoSide = () => demoCall({ action: 'switch' });
 export const isDemoEmail = (email?: string | null) => !!email?.endsWith('@demo.tarkeeia.app');
 
@@ -69,17 +71,25 @@ export async function updatePassword(password: string) {
 
 export const signOut = () => supabase.auth.signOut();
 
+/**
+ * The signed-in user from the stored session, without a network round trip.
+ * The database checks the token on every request, so nothing is trusted here.
+ */
+export async function currentUser() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user ?? null;
+}
+
 /** The WhatsApp-verified number of the signed-in phone account, or null (email accounts). */
 export async function verifiedPhone(): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
-  const m = data.user?.email?.match(/^(923\d{9})@phone\.tarkeeia\.app$/);
+  const user = await currentUser();
+  const m = user?.email?.match(/^(923\d{9})@phone\.tarkeeia\.app$/);
   return m ? m[1] : null;
 }
 export const formatPhone = (p: string) => '0' + p.slice(2, 5) + ' ' + p.slice(5);
 
 export async function getMyProfile(): Promise<Profile | null> {
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return null;
+  if (!(await currentUser())) return null;
   // Own phone, CNIC digits and WhatsApp setting are readable only through my_profile().
   const rows = check(await supabase.rpc('my_profile')) as Profile[];
   return rows[0] ?? null;
@@ -89,10 +99,10 @@ export async function createProfile(p: {
   role: Role; full_name: string; city: string; skills: string[];
   whatsapp_opt_in: boolean; language: string; account_type: 'individual' | 'business'; business_name: string | null;
 }) {
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) throw new Error('Not signed in');
+  const user = await currentUser();
+  if (!user) throw new Error('Not signed in');
   // The phone number and CNIC digits are set by the server, never sent from here.
-  check(await supabase.from('profiles').insert({ id: u.user.id, ...p }));
+  check(await supabase.from('profiles').insert({ id: user.id, ...p }));
 }
 
 // Full CNIC (workers). Stored encrypted on the server; the app only ever gets
