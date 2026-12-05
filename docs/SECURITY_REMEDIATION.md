@@ -131,12 +131,10 @@ Workers now give their full 13-digit CNIC, which cash collection against her own
    CAPTCHA. Someone can still trigger PIN messages to a number they do not own, within those limits.
 3. **The PIN text sits in `notifications`** until the bridge sends it or it expires (10 minutes, then it is
    blanked). Bodies of other notifications (job updates) are still stored in `notifications`.
-4. **`whatsapp-webhook` bundles its own copy of the bot.** It is functionally equivalent to
-   `_shared/bot.ts` but must be redeployed when the bot changes.
-5. **Shared devices:** there is a sign-out hint, but no idle auto-logout.
-6. **Legacy phone accounts** must sign in again with a fresh PIN; their old passwords no longer work.
-7. **The new length checks are `NOT VALID`.** They apply to new rows only; existing rows were not re-validated.
-8. **Payments are simulated.** Real escrow and payouts would need a licensed partner and a fresh review.
-9. **The build-time `minimatch` advisory** stays open until Expo ships an update.
-10. **A real WhatsApp round trip was not re-tested,** because that would message a real number. The bridge
+4. **Shared devices:** there is a sign-out hint, but no idle auto-logout.
+5. **Legacy phone accounts** must sign in again with a fresh PIN; their old passwords no longer work.
+6. **The new length checks are `NOT VALID`.** They apply to new rows only; existing rows were not re-validated.
+7. **Payments are simulated.** Real escrow and payouts would need a licensed partner and a fresh review.
+8. **The build-time `minimatch` advisory** stays open until Expo ships an update.
+9. **A real WhatsApp round trip was not re-tested,** because that would message a real number. The bridge
     key check was verified live, and the PIN error paths were tested.
