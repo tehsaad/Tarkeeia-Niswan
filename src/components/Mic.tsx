@@ -78,9 +78,7 @@ export function VoiceHint() {
   if (!speechSupported()) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.moneyTint, borderRadius: 14, padding: 12 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tint }}>
-        <Icon name="mic" size={20} color={colors.primary} />
-      </View>
+      <Icon name="mic" size={22} color={colors.primary} />
       <Txt style={{ flex: 1 }} size={15}>{t('لکھنا مشکل ہو تو کسی بھی خانے میں مائیک دبائیں اور بولیں۔', 'Hard to type? Tap the mic in any box and just speak.')}</Txt>
     </View>
   );

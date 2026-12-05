@@ -1,6 +1,6 @@
 import { ReactElement, useState } from 'react';
 import { View } from 'react-native';
-import { CATEGORY_LABELS, useLang } from '../i18n';
+import { CATEGORY_LABELS, inScript, useLang } from '../i18n';
 import * as api from '../lib/api';
 import type { Job, Role } from '../lib/types';
 import { colors, rs } from '../theme';
@@ -12,7 +12,7 @@ export const fee = (wage: number) => Math.max(20, Math.round(wage * 0.01));
 export default function JobCard({ job, role, browsing, otherName, onChange }: {
   job: Job; role: Role; browsing?: boolean; otherName?: string; onChange: () => void;
 }) {
-  const { t } = useLang();
+  const { t, rtl } = useLang();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const act = (key: string, fn: () => Promise<unknown>) => async () => {
@@ -61,7 +61,7 @@ export default function JobCard({ job, role, browsing, otherName, onChange }: {
   return (
     <Card style={needsYou ? { borderWidth: 2, borderColor: colors.money } : undefined}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Txt bold style={{ flex: 1 }}>{job.title}</Txt>
+        <Txt bold style={{ flex: 1 }}>{inScript(job.title, rtl)}</Txt>
         {!browsing && <Pill status={job.status} />}
       </Row>
       <Txt variant="muted">{t(cu, ce)} · {job.city}{when}</Txt>

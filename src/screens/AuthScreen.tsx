@@ -88,7 +88,7 @@ export default function AuthScreen({ onBack }: { onBack?: () => void }) {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       <View style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingTop: 24, gap: 8 }}>
         {onBack ? <BackHeader title="" onBack={onBack} dark /> : null}
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>

@@ -15,7 +15,7 @@ export function PhoneShell<K extends string>({ children, tabs, active, onTab, re
 }) {
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: dark ? colors.ink : colors.bg }}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 32 }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       ><Enter key={String(active ?? '')} style={{ gap: 14 }}>{children}</Enter></ScrollView>
@@ -62,13 +62,16 @@ export function DashShell<K extends string>({ children, tabs, active, onTab, tit
   refreshing?: boolean; onRefresh?: () => void;
 }) {
   const wide = useWindowDimensions().width >= 900;
+  // Wide: a side list. Phone: all tabs side by side, icon above label, so none is hidden off screen.
   const nav = tabs.map((tb) => {
     const on = tb.key === active;
     return (
       <Pressable key={tb.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTab(tb.key)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: on ? colors.primary : 'transparent' }}>
+        style={wide
+          ? { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: on ? colors.primary : 'transparent' }
+          : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 12, backgroundColor: on ? colors.primary : 'transparent' }}>
         <Icon name={tb.icon} size={20} color={on ? '#fff' : colors.onDark} />
-        <Txt size={16} bold={on} color={on ? '#fff' : colors.onDark}>{tb.label}</Txt>
+        <Txt size={wide ? 16 : 13} bold={on} center={!wide} numberOfLines={1} color={on ? '#fff' : colors.onDark}>{tb.label}</Txt>
       </Pressable>
     );
   });
@@ -79,10 +82,10 @@ export function DashShell<K extends string>({ children, tabs, active, onTab, tit
           <HijabMark size={34} fill={colors.ink} stroke="#fff" faceFill={colors.ink} />
           <Txt variant="display" size={18} color="#fff">{title}</Txt>
         </Row>
-        {wide ? nav : <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>{nav}</ScrollView>}
+        {wide ? nav : <View style={{ flexDirection: 'row', gap: 4 }}>{nav}</View>}
       </View>
-      <ScrollView style={{ flex: 1 }}
-        contentContainerStyle={{ padding: wide ? 32 : 18, gap: 16, width: '100%', maxWidth: 1100 }}
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
+        contentContainerStyle={{ padding: wide ? 32 : 18, gap: 16, width: '100%', maxWidth: 1100, alignSelf: 'center' }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       ><Enter key={active} style={{ gap: 16 }}>{children}</Enter></ScrollView>
     </View>

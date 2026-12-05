@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch } from 'react-native';
+import { Switch, View } from 'react-native';
 import { HijabMark, Icon } from '../components/icons';
 import { Button, Card, ErrorText, LangPicker, Row, Txt } from '../components/ui';
 import { useLang } from '../i18n';
@@ -29,11 +29,13 @@ export default function ProfileTab({ profile, onAbout }: { profile: Profile; onA
       </Card>
       <Card>
         <Row gap={12}>
-          <Switch value={wa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')}
-            onValueChange={async (on) => {
-              setWa(on); setErr(null);
-              try { await api.setWhatsAppOptIn(profile.id, on); } catch (e) { setWa(!on); setErr((e as Error).message); }
-            }} />
+          <View style={{ direction: 'ltr' }}>
+            <Switch value={wa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')}
+              onValueChange={async (on) => {
+                setWa(on); setErr(null);
+                try { await api.setWhatsAppOptIn(profile.id, on); } catch (e) { setWa(!on); setErr((e as Error).message); }
+              }} />
+          </View>
           <Txt style={{ flex: 1 }}>{t('واٹس ایپ پر کام کی اطلاعات', 'Job updates on WhatsApp')}</Txt>
         </Row>
       </Card>

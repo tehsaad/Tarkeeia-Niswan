@@ -79,3 +79,16 @@ export const STATUS_LABELS: Record<string, [string, string]> = {
   ready: ['وصولی کے لیے تیار', 'Ready to collect'],
   collected: ['وصول', 'Collected'],
 };
+
+/**
+ * A two-language text such as "مٹھائی کے 200 ڈبے · Pack 200 sweet boxes": show only the
+ * half in the reader's script, so Urdu and English words do not get mixed up.
+ */
+export function inScript(text: string, rtl: boolean): string {
+  const parts = text.split(' · ');
+  if (parts.length !== 2) return text;
+  const arabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+  const [a, b] = parts;
+  if (arabic(a) === arabic(b)) return text;
+  return rtl ? (arabic(a) ? a : b) : (arabic(a) ? b : a);
+}

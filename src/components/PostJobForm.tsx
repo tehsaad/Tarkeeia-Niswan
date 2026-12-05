@@ -80,8 +80,7 @@ export default function PostJobForm({ city: defaultCity, category: initialCat, o
           { key: 'city', label: t('شہر', 'City'), required: () => true },
           { key: 'scheduled_on', label: t('دن', 'Day'), show: dayLabel },
           { key: 'wage_pkr', label: t('اجرت', 'Wage'), show: (v) => rs(Number(v)), required: () => true },
-        ]} />
-      <VoiceHint />
+        ]} fallback={<VoiceHint />} />
       <Chips options={CATEGORIES.map((c) => ({ key: c, label: t(...CATEGORY_LABELS[c]) }))} value={[cat]} onChange={(v) => setCat(v[0])} />
       <Field label={t('کام کا نام', 'Title')} placeholder={t('مثلاً: 5 جوڑوں کی سلائی', 'e.g. Stitch 5 suits')} value={title} onChangeText={setTitle} />
       <Field label={t('تفصیل', 'Details')} multiline value={desc} onChangeText={setDesc} />

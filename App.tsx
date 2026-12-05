@@ -23,6 +23,14 @@ import ProfileSetup from './src/screens/ProfileSetup';
 import WorkerApp from './src/screens/WorkerApp';
 import { colors } from './src/theme';
 
+// No visible scrollbars on the web: pages still scroll by touch, wheel and keyboard.
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('tn-noscrollbar')) {
+  const st = document.createElement('style');
+  st.id = 'tn-noscrollbar';
+  st.textContent = '*{scrollbar-width:none;-ms-overflow-style:none}*::-webkit-scrollbar{display:none;width:0;height:0}';
+  document.head.appendChild(st);
+}
+
 export default function App() {
   const [fontsLoaded] = useFonts({
     NotoNastaliqUrdu_700Bold, NotoNaskhArabic_400Regular, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold,

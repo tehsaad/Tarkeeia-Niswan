@@ -15,7 +15,7 @@ export default function About({ onBack }: { onBack: () => void }) {
     [t('رقم صرف اس کی', 'Only she can collect it'), t('نقد رقم صرف اسی کارکن کے شناختی کارڈ اور انگوٹھے پر ملتی ہے۔ ہم شناختی کارڈ کے صرف آخری چار ہندسے محفوظ کرتے ہیں۔', 'Cash is paid only against her own CNIC and thumbprint. We store only the last four digits of the CNIC.')],
   ];
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[wrap, { paddingTop: 16 }]}><BackHeader title="" onBack={onBack} /></View>
       <View style={[wrap, { flexDirection: wide ? 'row' : 'column', gap: 32, paddingVertical: 32, alignItems: wide ? 'flex-end' : 'flex-start' }]}>
         <View style={{ flex: wide ? 1 : undefined, gap: 14 }}>

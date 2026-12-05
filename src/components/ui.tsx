@@ -102,7 +102,7 @@ export function Field({ label, ltr, ...props }: TextInputProps & { label: string
           accessibilityLabel={label}
           placeholderTextColor="#9A6A48"
           style={{
-            flex: 1, minHeight: 48, paddingHorizontal: 16, fontSize: 17, color: colors.ink,
+            flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 16, fontSize: 17, color: colors.ink,
             fontFamily: latin ? fonts.latin : fonts.naskh,
             textAlign: rtl ? 'right' : 'left', writingDirection: latin ? 'ltr' : 'rtl',
           }}

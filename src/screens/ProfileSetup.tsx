@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch } from 'react-native';
+import { Switch, View } from 'react-native';
 import { HijabMark } from '../components/icons';
 import { VoiceHint } from '../components/Mic';
 import { VoiceFormFill, type Values } from '../components/VoiceForm';
@@ -81,8 +81,7 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
           { key: 'skills', label: t('ہنر', 'Skills'), show: (v) => (v as string[]).map((c) => t(...(CATEGORY_LABELS[c] ?? CATEGORY_LABELS.Other))).join('، ') },
           { key: 'cnic_last4', label: t('شناختی کارڈ (آخری 4)', 'CNIC (last 4)'), required: isWorker },
           { key: 'business_name', label: t('کاروبار کا نام', 'Business name'), required: (v) => v.role === 'customer' && v.account_type === 'business' },
-        ]} />
-      <VoiceHint />
+        ]} fallback={<VoiceHint />} />
       <Field label={t('پورا نام', 'Full name')} value={name} onChangeText={setName} />
       <Field label={t('موبائل نمبر', 'Mobile number')} ltr keyboardType="phone-pad" placeholder="03XX XXXXXXX" value={phone} onChangeText={setPhone} />
       <Field label={t('شہر', 'City')} value={city} onChangeText={setCity} />
@@ -101,7 +100,9 @@ export default function ProfileSetup({ onDone }: { onDone: () => void }) {
         </>
       )}
       <Row gap={12} style={{ marginTop: 4 }}>
-        <Switch value={wa} onValueChange={setWa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')} />
+        <View style={{ direction: 'ltr' }}>
+          <Switch value={wa} onValueChange={setWa} trackColor={{ true: colors.primary }} accessibilityLabel={t('واٹس ایپ پیغامات', 'WhatsApp updates')} />
+        </View>
         <Txt style={{ flex: 1 }}>{t('واٹس ایپ پر کام کی اطلاعات بھیجیں', 'Send me job updates on WhatsApp')}</Txt>
       </Row>
       <ErrorText msg={err} />

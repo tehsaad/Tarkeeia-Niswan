@@ -44,7 +44,7 @@ export default function Landing({ onSignIn, onAbout }: { onSignIn: () => void; o
   const wrap = { width: '100%' as const, maxWidth: 1240, alignSelf: 'center' as const, paddingHorizontal: 24 };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ flex: 1, backgroundColor: colors.bg }}>
       <Row wrap style={[wrap, { paddingVertical: 14, justifyContent: 'space-between' }]} gap={12}>
         <Row gap={10}><HijabMark size={40} /><Txt variant="display" size={20}>{t('ترقیِ نسواں', 'Tarkeeia Niswan')}</Txt></Row>
         <Row gap={10} wrap>

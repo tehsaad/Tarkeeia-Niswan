@@ -5,7 +5,7 @@ import PostJobForm from '../components/PostJobForm';
 import { DashShell, Tab } from '../components/shell';
 import { Card, ErrorText, Row, Stat, Txt } from '../components/ui';
 import { useLoad } from '../hooks/useLoad';
-import { useLang } from '../i18n';
+import { inScript, useLang } from '../i18n';
 import * as api from '../lib/api';
 import type { Job, Profile } from '../lib/types';
 import { colors, rs } from '../theme';
@@ -16,7 +16,7 @@ type K = 'overview' | 'post' | 'bills' | 'me';
 const HELD = ['funded', 'completed', 'disputed'];
 
 export default function BusinessApp({ profile }: { profile: Profile }) {
-  const { t } = useLang();
+  const { t, rtl } = useLang();
   const [tab, setTab] = useState<K>('overview');
   const [about, setAbout] = useState(false);
   const { data: jobs, loading, err, reload } = useLoad(() => api.listMyJobs(profile), [] as Job[]);
@@ -60,11 +60,13 @@ export default function BusinessApp({ profile }: { profile: Profile }) {
         <Card style={{ flex: 2, minWidth: 300 }}>
           <Txt variant="title">{t('اس ہفتے', 'This week')}</Txt>
           {week.length ? week.map((j) => (
-            <Row key={j.id} gap={12} style={{ borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 8 }}>
-              <Txt variant="num" bold color={colors.primary} style={{ width: 110 }}>{day(j.scheduled_on!)}</Txt>
-              <Txt style={{ flex: 1 }}>{j.title}</Txt>
-              <Txt variant="muted">{j.worker_id ? names[j.worker_id] ?? '' : t('کارکن کا انتظار', 'No worker yet')}</Txt>
-            </Row>
+            <View key={j.id} style={{ borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 8, gap: 2 }}>
+              <Txt bold>{inScript(j.title, rtl)}</Txt>
+              <Row gap={12} wrap>
+                <Txt variant="num" bold color={colors.primary}>{day(j.scheduled_on!)}</Txt>
+                <Txt variant="muted">{j.worker_id ? names[j.worker_id] ?? '' : t('کارکن کا انتظار', 'No worker yet')}</Txt>
+              </Row>
+            </View>
           )) : <Txt variant="muted">{t('اگلے سات دن میں کوئی کام طے نہیں۔', 'Nothing scheduled in the next seven days.')}</Txt>}
         </Card>
         <Card style={{ flex: 1, minWidth: 240 }}>
@@ -103,7 +105,7 @@ export default function BusinessApp({ profile }: { profile: Profile }) {
             </Row>
             {list.map((j) => (
               <Row key={j.id} style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 6 }}>
-                <Txt style={{ flex: 1 }}>{j.title}{j.worker_id && names[j.worker_id] ? ` · ${names[j.worker_id]}` : ''}</Txt>
+                <Txt style={{ flex: 1 }}>{inScript(j.title, rtl)}{j.worker_id && names[j.worker_id] ? ` · ${names[j.worker_id]}` : ''}</Txt>
                 <Txt variant="num">{rs(j.wage_pkr)}</Txt>
               </Row>
             ))}

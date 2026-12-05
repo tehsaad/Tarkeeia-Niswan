@@ -1,5 +1,5 @@
 import * as Speech from 'expo-speech';
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
 import { useLang } from '../i18n';
 import {
@@ -34,8 +34,8 @@ type State =
  * workflow turns it into the form's fields; she sees, or hears, what was
  * understood, and only "Yes, save" writes it to the database.
  */
-export function VoiceFormFill({ form, schema, fields, current, context, example, onFill, onSave }: {
-  form: FormName; schema: JsonSchema; fields: VoiceField[]; current: Values; context?: { city?: string };
+export function VoiceFormFill({ form, schema, fields, current, context, example, onFill, onSave, fallback = null }: {
+  fallback?: ReactNode; form: FormName; schema: JsonSchema; fields: VoiceField[]; current: Values; context?: { city?: string };
   example: string; onFill: (v: Values) => void; onSave: (v: Values) => Promise<void>;
 }) {
   const { t, lang } = useLang();
@@ -59,7 +59,7 @@ export function VoiceFormFill({ form, schema, fields, current, context, example,
     return () => { clearInterval(id); loop.stop(); pulse.setValue(0); };
   }, [st.s, reduced, pulse]);
 
-  if (!ready) return null;
+  if (!ready) return <>{fallback}</>;
 
   const errMsg = (code: string) => ({
     denied: t('مائیک کی اجازت دیں، پھر دوبارہ دبائیں۔', 'Allow the microphone, then tap again.'),
@@ -174,6 +174,12 @@ export function VoiceFormFill({ form, schema, fields, current, context, example,
       </Row>
       {!recording && !thinking ? <Txt variant="muted">{t('مثال: ', 'For example: ')}“{example}”</Txt> : null}
       {st.s === 'error' ? <Txt color={colors.primaryDark}>{st.msg}</Txt> : null}
+      {!recording && !thinking ? (
+        <Row gap={8} style={{ borderTopWidth: 1, borderTopColor: colors.hair, paddingTop: 10 }}>
+          <Icon name="mic" size={18} color={colors.primary} />
+          <Txt variant="small" style={{ flex: 1 }}>{t('یا ہر خانے میں بنے مائیک کو دبا کر وہ خانہ بول کر بھریں۔', 'Or tap the mic inside any box to speak just that box.')}</Txt>
+        </Row>
+      ) : null}
     </Card>
   );
 }

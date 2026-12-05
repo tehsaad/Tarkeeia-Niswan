@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { DashShell, Tab } from '../components/shell';
 import { Button, Card, ErrorText, Pill, Row, Stat, Txt } from '../components/ui';
 import { useLoad } from '../hooks/useLoad';
-import { CATEGORY_LABELS, STATUS_LABELS, useLang } from '../i18n';
+import { CATEGORY_LABELS, STATUS_LABELS, inScript, useLang } from '../i18n';
 import * as api from '../lib/api';
 import type { AdminOverview, JobStatus, Profile } from '../lib/types';
 import { colors, rs } from '../theme';
@@ -19,7 +19,7 @@ const EMPTY: AdminOverview = {
 };
 
 export default function AdminApp({ profile }: { profile: Profile }) {
-  const { t } = useLang();
+  const { t, rtl } = useLang();
   const [tab, setTab] = useState<K>('overview');
   const [about, setAbout] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export default function AdminApp({ profile }: { profile: Profile }) {
   const disputes = o.disputes.map((d) => (
     <Card key={d.job_id} style={{ borderWidth: 2, borderColor: colors.dangerTint }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt bold style={{ flex: 1 }}>{d.title}</Txt>
+        <Txt bold style={{ flex: 1 }}>{inScript(d.title, rtl)}</Txt>
         <Txt variant="num" bold color={colors.primary}>{rs(d.amount)}</Txt>
       </Row>
       <Txt variant="muted">{d.city} · {d.raised_by === 'worker' ? t('کارکن کی شکایت', 'Raised by worker') : t('گاہک کی شکایت', 'Raised by customer')} · {date(d.created_at)}</Txt>
